@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -6,9 +5,10 @@ import { useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-
 import type { FichaSesion } from '@/data/fichas';
 import type { Calificacion } from '@/domain/srs';
 import { hablar } from '@/services/voz';
+import { BotonEscuchar } from '@/ui/BotonEscuchar';
 import { Flashcard } from '@/ui/Flashcard';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
+import { espacio, resortes, texto, tiempos } from '@/ui/tokens';
 
 import { Calificar } from './Calificar';
 
@@ -61,21 +61,7 @@ export function EjercicioVoltear({ ficha, tipo, ancho, alto, ocupado, onCalifica
       </Pressable>
 
       <View style={styles.acciones}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Escuchar en inglés"
-          onPress={() => void hablar(ficha.en)}
-          style={({ pressed }) => [
-            styles.botonIcono,
-            { backgroundColor: c.superficie, borderColor: c.borde },
-            pressed && styles.presionado,
-          ]}>
-          <SymbolView
-            name={{ ios: 'speaker.wave.2', android: 'volume_up', web: 'volume_up' }}
-            tintColor={c.acento}
-            size={24}
-          />
-        </Pressable>
+        <BotonEscuchar conBorde onPress={() => void hablar(ficha.en)} />
         {volteada ? null : (
           <Text style={[texto.nota, styles.pista, { color: c.textoSuave }]}>
             Piensa la respuesta y toca la ficha para voltearla.
@@ -92,13 +78,4 @@ const styles = StyleSheet.create({
   columna: { alignItems: 'center', gap: espacio[4], alignSelf: 'stretch' },
   acciones: { flexDirection: 'row', alignItems: 'center', gap: espacio[3], alignSelf: 'stretch' },
   pista: { flex: 1 },
-  botonIcono: {
-    width: tamanos.botonIcono,
-    height: tamanos.botonIcono,
-    borderRadius: tamanos.botonIcono / 2,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

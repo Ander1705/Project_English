@@ -1,5 +1,4 @@
 import { router, useFocusEffect } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Pressable,
@@ -15,8 +14,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { abrirDb } from '@/data/db';
 import { listarNotas, type NotaFicha } from '@/data/fichas';
-import { buscarEn, resaltar } from '@/domain/buscar';
+import { buscarEn, prepararBusqueda, resaltar, type Preparada } from '@/domain/buscar';
 import { callar, hablar } from '@/services/voz';
+import { BotonEscuchar } from '@/ui/BotonEscuchar';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
@@ -47,7 +47,7 @@ function Resaltado({
 
 export function Buscar() {
   const { c } = useTema();
-  const [notas, setNotas] = useState<NotaFicha[] | null>(null);
+  const [notas, setNotas] = useState<Preparada<NotaFicha>[] | null>(null);
   const [fallo, setFallo] = useState(false);
   const [buscado, setBuscado] = useState('');
 
@@ -57,7 +57,7 @@ export function Buscar() {
       let vigente = true;
       abrirDb()
         .then((db) => listarNotas(db))
-        .then((n) => vigente && setNotas(n))
+        .then((n) => vigente && setNotas(prepararBusqueda(n)))
         .catch(() => vigente && setFallo(true));
       return () => {
         vigente = false;
@@ -72,18 +72,7 @@ export function Buscar() {
   const hayAlgo = r.significa.length + r.enFrases.length + r.enEjemplos.length > 0;
 
   const escuchar = (frase: string) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Escuchar: ${frase}`}
-      onPress={() => void hablar(frase)}
-      hitSlop={4}
-      style={({ pressed }) => [styles.botonIcono, pressed && styles.presionado]}>
-      <SymbolView
-        name={{ ios: 'speaker.wave.2', android: 'volume_up', web: 'volume_up' }}
-        tintColor={c.acento}
-        size={22}
-      />
-    </Pressable>
+    <BotonEscuchar etiqueta={`Escuchar: ${frase}`} onPress={() => void hablar(frase)} />
   );
 
   const titulo = (t: string) => (
@@ -248,12 +237,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: espacio[5],
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  botonIcono: {
-    width: tamanos.botonIcono,
-    height: tamanos.botonIcono,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   presionado: { transform: [{ scale: escalaPresion }] },
 });

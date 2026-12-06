@@ -17,6 +17,7 @@ import type { FiltroNotas } from '@/data/fichas';
 import { abrirDb } from '@/data/db';
 import { listarCuaderno, type FilaCuaderno } from '@/data/notas';
 import { ETAPA_MAXIMA, NOMBRES_ETAPA } from '@/domain/ladder';
+import { Chip } from '@/ui/Chip';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
@@ -188,28 +189,14 @@ export function Cuaderno() {
         showsHorizontalScrollIndicator={false}
         style={styles.chips}
         contentContainerStyle={styles.chipsContenido}>
-        {(Object.keys(VISTAS) as Vista[]).map((v) => {
-          const activo = v === vista;
-          return (
-            <Pressable
-              key={v}
-              accessibilityRole="button"
-              accessibilityState={{ selected: activo }}
-              onPress={() => setVista(v)}
-              style={({ pressed }) => [
-                styles.chip,
-                {
-                  backgroundColor: activo ? c.acentoSuave : c.superficie,
-                  borderColor: activo ? c.acento : c.borde,
-                },
-                pressed && styles.presionado,
-              ]}>
-              <Text style={[texto.etiqueta, { color: activo ? c.acento : c.textoSuave }]}>
-                {VISTAS[v].texto}
-              </Text>
-            </Pressable>
-          );
-        })}
+        {(Object.keys(VISTAS) as Vista[]).map((v) => (
+          <Chip
+            key={v}
+            etiqueta={VISTAS[v].texto}
+            activo={v === vista}
+            onPress={() => setVista(v)}
+          />
+        ))}
       </ScrollView>
 
       {vacio ?? (
@@ -236,13 +223,6 @@ const styles = StyleSheet.create({
   },
   chips: { flexGrow: 0, marginHorizontal: -espacio[5] },
   chipsContenido: { gap: espacio[2], paddingHorizontal: espacio[5] },
-  chip: {
-    minHeight: tamanos.toque,
-    borderRadius: radios.pildora,
-    borderWidth: 1,
-    paddingHorizontal: espacio[4],
-    justifyContent: 'center',
-  },
   lista: { paddingBottom: espacio[8] },
   fila: {
     flexDirection: 'row',

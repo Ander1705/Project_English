@@ -3,7 +3,8 @@ import { sugerirTemas } from '../domain/temas';
 import { DIA } from '../domain/tiempo';
 import { migrate, type Db } from './database';
 import { crearDbPrueba } from './dbPrueba';
-import { guardarRepaso, listarEtiquetas } from './fichas';
+import { guardarRepaso, listarEtiquetas, sesionDeHoy } from './fichas';
+import { MAZO_A1, VERSION_MAZO_A1 } from './mazoA1';
 import {
   agregarNota,
   borrarNota,
@@ -117,4 +118,14 @@ test('sugiere el tema con lo que ya hay guardado', async () => {
   expect(
     sugerirTemas('I wash my car', 'Lavo mi carro', await indiceDeTemas(d)).vocabulario,
   ).toEqual(['Transporte']);
+});
+
+test('con todo el mazo sin estudiar, la sesión trae primero la palabra de clase', async () => {
+  const d = await crearDbPrueba();
+  await migrate(d);
+  await sembrarMazo(d, MAZO_A1, VERSION_MAZO_A1, ahora);
+  const id = await agregarNota(d, nota({ en: 'bike', es: 'bicicleta' }), ahora);
+  const { fichas } = await sesionDeHoy(d, ahora, { nuevasPorDia: 2, maxRepasos: 60 });
+  const primera = MAZO_A1[0]!.palabras[0]![0];
+  expect(fichas.map((c) => c.id)).toEqual([`${id}:r`, `${idDelMazo(primera)}:r`]);
 });

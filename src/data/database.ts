@@ -117,14 +117,16 @@ export async function guardarAjuste(db: Db, key: string, value: string): Promise
 
 // Crea las dos fichas (inglés → español y español → inglés) de toda nota que no las tenga.
 // Una ficha nueva tiene todo su estado FSRS en 0, que es lo que ponen los DEFAULT de la tabla.
-export async function crearFichasFaltantes(db: Db, ahora: number): Promise<void> {
+// Sin noteId revisa todas las notas (al sembrar el mazo); con noteId, solo esa (al agregar una).
+export async function crearFichasFaltantes(db: Db, ahora: number, noteId?: string): Promise<void> {
   for (const [direccion, sufijo] of [
     ['reconocer', ':r'],
     ['producir', ':p'],
   ] as const) {
     await db.runAsync(
-      'INSERT OR IGNORE INTO cards (id, note_id, direction, due) SELECT id || ?, id, ?, ? FROM notes',
-      [sufijo, direccion, ahora],
+      'INSERT OR IGNORE INTO cards (id, note_id, direction, due) SELECT id || ?, id, ?, ? FROM notes' +
+        (noteId ? ' WHERE id = ?' : ''),
+      noteId ? [sufijo, direccion, ahora, noteId] : [sufijo, direccion, ahora],
     );
   }
 }

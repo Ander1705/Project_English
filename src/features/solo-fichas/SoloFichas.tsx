@@ -1,5 +1,4 @@
 import { useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +15,8 @@ import {
 import { DIA } from '@/domain/tiempo';
 import { callar, hablar } from '@/services/voz';
 import { CardStack, type Lado } from '@/ui/CardStack';
+import { BotonEscuchar } from '@/ui/BotonEscuchar';
+import { Chip } from '@/ui/Chip';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
@@ -127,21 +128,7 @@ export function SoloFichas() {
   };
 
   const chip = (etiqueta: string, activo: boolean, alTocar: () => void, clave: string) => (
-    <Pressable
-      key={clave}
-      accessibilityRole="button"
-      accessibilityState={{ selected: activo }}
-      onPress={alTocar}
-      style={({ pressed }) => [
-        styles.chip,
-        {
-          backgroundColor: activo ? c.acentoSuave : c.superficie,
-          borderColor: activo ? c.acento : c.borde,
-        },
-        pressed && styles.presionado,
-      ]}>
-      <Text style={[texto.etiqueta, { color: activo ? c.acento : c.textoSuave }]}>{etiqueta}</Text>
-    </Pressable>
+    <Chip key={clave} etiqueta={etiqueta} activo={activo} onPress={alTocar} />
   );
 
   let zona: ReactNode;
@@ -194,23 +181,7 @@ export function SoloFichas() {
         calificar={calificar}
         altoMaximo={altoZona}
         accionExtra={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Escuchar en inglés"
-            accessibilityHint="Toca otra vez para oírla despacio"
-            onPress={escuchar}
-            style={({ pressed }) => [
-              styles.botonIcono,
-              styles.conBorde,
-              { backgroundColor: c.superficie, borderColor: c.borde },
-              pressed && styles.presionado,
-            ]}>
-            <SymbolView
-              name={{ ios: 'speaker.wave.2', android: 'volume_up', web: 'volume_up' }}
-              tintColor={c.acento}
-              size={24}
-            />
-          </Pressable>
+          <BotonEscuchar conBorde pista="Toca otra vez para oírla despacio" onPress={escuchar} />
         }
         vacio={
           <View style={styles.aviso}>
@@ -241,23 +212,12 @@ export function SoloFichas() {
         titulo={revuelto ? 'Revuelto' : 'Solo fichas'}
         derecha={
           revuelto ? undefined : (
-            <Pressable
-              accessibilityRole="switch"
-              accessibilityState={{ checked: calificar }}
-              accessibilityLabel="Calificar"
+            <Chip
+              rol="switch"
+              etiqueta={calificar ? 'Calificar: sí' : 'Calificar: no'}
+              activo={calificar}
               onPress={() => setCalificar((v) => !v)}
-              style={({ pressed }) => [
-                styles.chip,
-                {
-                  backgroundColor: calificar ? c.acentoSuave : c.superficie,
-                  borderColor: calificar ? c.acento : c.borde,
-                },
-                pressed && styles.presionado,
-              ]}>
-              <Text style={[texto.etiqueta, { color: calificar ? c.acento : c.textoSuave }]}>
-                {calificar ? 'Calificar: sí' : 'Calificar: no'}
-              </Text>
-            </Pressable>
+            />
           )
         }
       />
@@ -311,13 +271,6 @@ const styles = StyleSheet.create({
   pantalla: { flex: 1, paddingHorizontal: espacio[5], gap: espacio[3] },
   chips: { flexGrow: 0, marginHorizontal: -espacio[5] },
   chipsContenido: { gap: espacio[2], paddingHorizontal: espacio[5], alignItems: 'center' },
-  chip: {
-    minHeight: tamanos.toque,
-    borderRadius: radios.pildora,
-    borderWidth: 1,
-    paddingHorizontal: espacio[4],
-    justifyContent: 'center',
-  },
   separador: { width: 1, alignSelf: 'stretch', marginVertical: espacio[2] },
   zona: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   aviso: { alignItems: 'center', gap: espacio[4], paddingHorizontal: espacio[5] },
@@ -329,13 +282,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  botonIcono: {
-    width: tamanos.botonIcono,
-    height: tamanos.botonIcono,
-    borderRadius: radios.boton,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  conBorde: { borderWidth: 1 },
   presionado: { transform: [{ scale: escalaPresion }] },
 });

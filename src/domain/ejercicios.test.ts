@@ -63,13 +63,23 @@ describe('revisar lo que escribo', () => {
   test('no importan mayúsculas, signos, tildes ni contracciones', () => {
     expect(revisarRespuesta('  nice to meet you ', 'Nice to meet you.')).toBe('bien');
     expect(revisarRespuesta('I am not tired', "I'm not tired.")).toBe('bien');
-    expect(revisarRespuesta('ducharse', 'bañarse, ducharse')).toBe('bien');
+    expect(revisarRespuesta('Can you repeat that please', 'Can you repeat that, please?')).toBe(
+      'bien',
+    );
+  });
+
+  test('la frase va entera: un pedazo no basta, y los números cuentan', () => {
+    expect(revisarRespuesta('please', 'Can you repeat that, please?')).toBe('mal');
+    expect(revisarRespuesta('the check', 'The check, please.')).toBe('mal');
+    expect(revisarRespuesta('60% off', '50% off')).toBe('mal');
   });
 
   test('un error de dedo es casi; otra palabra está mal', () => {
     expect(revisarRespuesta('kitchn', 'kitchen')).toBe('casi');
-    expect(revisarRespuesta('bed', 'bad')).toBe('casi');
-    expect(revisarRespuesta('cat', 'car')).toBe('casi');
+    expect(revisarRespuesta('hause', 'house')).toBe('casi');
+    // Con 3 letras, cambiar una da otra palabra.
+    expect(revisarRespuesta('bed', 'bad')).toBe('mal');
+    expect(revisarRespuesta('cat', 'car')).toBe('mal');
     expect(revisarRespuesta('dog', 'car')).toBe('mal');
     expect(revisarRespuesta('', 'car')).toBe('mal');
     expect(revisarRespuesta('beautifl', 'beautiful')).toBe('casi');

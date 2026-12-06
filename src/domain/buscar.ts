@@ -1,4 +1,4 @@
-import { esLetra, formas, palabras, plegar } from './texto';
+import { esLetra, formasDeNota, palabras, plegar } from './texto';
 
 export type NotaBuscable = { id: string; en: string; es: string; example: string | null };
 
@@ -6,20 +6,34 @@ export type NotaBuscable = { id: string; en: string; es: string; example: string
 // enEjemplos: ejemplos donde aparece ("We are excited about the trip.").
 export type Resultados<T> = { significa: T[]; enFrases: T[]; enEjemplos: T[] };
 
+// La nota ya partida en palabras, para no repetir ese trabajo con cada letra que escribo.
+export type Preparada<T> = { nota: T; formas: string[]; frase: string; ejemplo: string };
+
 const LIMITE = 40;
 const conEspacios = (texto: string) => ` ${palabras(texto).join(' ')} `;
 
+export function prepararBusqueda<T extends NotaBuscable>(notas: T[]): Preparada<T>[] {
+  return notas.map((nota) => ({
+    nota,
+    formas: formasDeNota(nota.en, nota.es),
+    frase: `${conEspacios(nota.en)}|${conEspacios(nota.es)}`,
+    ejemplo: nota.example ? conEspacios(nota.example) : '',
+  }));
+}
+
 // Busca una palabra o frase entera (no pedazos: "car" no encuentra "card").
-// shortcut: parte todas las notas en cada búsqueda; con miles de notas, prepararlas una vez.
-export function buscarEn<T extends NotaBuscable>(notas: T[], texto: string): Resultados<T> {
+export function buscarEn<T extends NotaBuscable>(
+  preparadas: Preparada<T>[],
+  texto: string,
+): Resultados<T> {
   const r: Resultados<T> = { significa: [], enFrases: [], enEjemplos: [] };
   const q = palabras(texto).join(' ');
   if (!q) return r;
-  const dentro = (t: string) => conEspacios(t).includes(` ${q} `);
-  for (const n of notas) {
-    if ([...formas(n.en), ...formas(n.es)].includes(q)) r.significa.push(n);
-    else if (dentro(n.en) || dentro(n.es)) r.enFrases.push(n);
-    else if (n.example && dentro(n.example)) r.enEjemplos.push(n);
+  const entera = ` ${q} `;
+  for (const p of preparadas) {
+    if (p.formas.includes(q)) r.significa.push(p.nota);
+    else if (p.frase.includes(entera)) r.enFrases.push(p.nota);
+    else if (p.ejemplo.includes(entera)) r.enEjemplos.push(p.nota);
   }
   return {
     significa: r.significa.slice(0, LIMITE),

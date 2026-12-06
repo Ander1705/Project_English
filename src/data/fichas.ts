@@ -174,13 +174,25 @@ export async function sesionDeHoy(
   ajustes: AjustesSesion = AJUSTES_SESION,
 ): Promise<Sesion<FichaSesion>> {
   const inicio = inicioDelDiaBogota(ahora);
-  const candidatas = await db.getAllAsync<FichaSesion>(
-    `SELECT c.id, c.note_id, c.direction, n.origin, n.stage, c.state, c.due, c.stability,
-      c.last_review, n.rowid AS orden, n.en, n.es, n.example
-    FROM cards c JOIN notes n ON n.id = c.note_id
-    WHERE c.state = 0 OR c.due < ?`,
+  const columnas = `SELECT c.id, c.note_id, c.direction, n.origin, n.stage, c.state, c.due,
+      c.stability, c.last_review, n.rowid AS orden, n.en, n.es, n.example
+    FROM cards c JOIN notes n ON n.id = c.note_id`;
+  // Repasos que vencen hoy y fichas español → inglés de palabras que ya llegaron a Recordar.
+  const repasos = await db.getAllAsync<FichaSesion>(
+    `${columnas}
+    WHERE (c.state != 0 AND c.due < ?) OR (c.state = 0 AND c.direction = 'producir' AND n.stage >= 2)`,
     [inicio + DIA],
   );
+  // Solo las primeras nuevas, en el orden en que salen (las de clase antes que las del mazo):
+  // con miles sin estudiar no hace falta traerlas todas. Van de sobra por si alguna ya salió como repaso.
+  const nuevas = await db.getAllAsync<FichaSesion>(
+    `${columnas}
+    WHERE c.state = 0 AND c.direction = 'reconocer'
+    ORDER BY n.origin = 'base', n.rowid
+    LIMIT ?`,
+    [ajustes.nuevasPorDia + 50],
+  );
+  const candidatas = [...repasos, ...nuevas];
   // Cada ficha cuenta una vez aunque vuelva varias veces hoy. Nueva = reconocer que estaba sin estudiar;
   // la de producir que entra al llegar a la etapa 2 cuenta como repaso (no gasta cupo de nuevas).
   const fila = await db.getFirstAsync<{ nuevas: number; total: number }>(

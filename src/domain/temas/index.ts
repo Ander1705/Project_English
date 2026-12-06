@@ -1,12 +1,17 @@
-import { formas, palabras, RELLENO } from '../texto';
+import { formasDeNota, palabras, RELLENO } from '../texto';
 
 // Sugerir el tema de una palabra o frase nueva sin IA: se busca entre las que ya tienen tema
 // ("carro" está en Transporte, así que "Lavo el carro" también va a Transporte) y unas reglas
 // sencillas reconocen la gramática de A1.
 // shortcut: no entiende el sentido de la frase (eso lo hará la IA en la Fase 3); solo busca palabras conocidas.
 
-// Palabra (o frase completa, ya normalizada) → los temas donde aparece.
-export type IndiceTemas = Map<string, string[]>;
+export type IndiceTemas = {
+  // Palabra (o frase completa, ya normalizada) → los temas donde aparece.
+  formas: Map<string, string[]>;
+  // Solo las de varias palabras que dicen algo ("wake up", no "you are"): se buscan dentro
+  // de la frase nueva. Se apartan una vez para no recorrer todo el índice con cada letra.
+  expresiones: [string, string[]][];
+};
 
 export type Sugerencia = {
   // Temas de vocabulario, del más probable al menos; la pantalla marca solo el primero.
@@ -35,30 +40,34 @@ const TEMAS_GENERALES = new Set([
 ]);
 
 export function crearIndice(notas: { en: string; es: string; temas: string[] }[]): IndiceTemas {
-  const indice: IndiceTemas = new Map();
+  const formas = new Map<string, string[]>();
   for (const nota of notas) {
-    for (const forma of [...formas(nota.en), ...formas(nota.es)]) {
-      const temas = indice.get(forma) ?? [];
+    for (const forma of formasDeNota(nota.en, nota.es)) {
+      const temas = formas.get(forma) ?? [];
       for (const t of nota.temas) if (!temas.includes(t)) temas.push(t);
-      indice.set(forma, temas);
+      formas.set(forma, temas);
     }
   }
-  return indice;
+  const expresiones = [...formas].filter(([forma]) => {
+    const partes = forma.split(' ');
+    return partes.length > 1 && !partes.every((x) => RELLENO.has(x));
+  });
+  return { formas, expresiones };
 }
 
 // "cars" → "car", "buses" → "bus", "carros" → "carro".
 function buscar(indice: IndiceTemas, palabra: string): string[] | undefined {
   return (
-    indice.get(palabra) ??
-    (palabra.endsWith('s') ? indice.get(palabra.slice(0, -1)) : undefined) ??
-    (palabra.endsWith('es') ? indice.get(palabra.slice(0, -2)) : undefined)
+    indice.formas.get(palabra) ??
+    (palabra.endsWith('s') ? indice.formas.get(palabra.slice(0, -1)) : undefined) ??
+    (palabra.endsWith('es') ? indice.formas.get(palabra.slice(0, -2)) : undefined)
   );
 }
 
 function temasDeVocabulario(en: string, es: string, indice: IndiceTemas): string[] {
   // Si la frase entera ya existe, sus temas son la respuesta.
-  for (const forma of [...formas(en), ...formas(es)]) {
-    const exactos = indice.get(forma);
+  for (const forma of formasDeNota(en, es)) {
+    const exactos = indice.formas.get(forma);
     if (exactos) return exactos;
   }
   // Si no, cuenta cuántas palabras conocidas tiene de cada tema; gana el que más tenga
@@ -74,16 +83,8 @@ function temasDeVocabulario(en: string, es: string, indice: IndiceTemas): string
     const frase = ` ${lista.join(' ')} `;
     for (const p of lista) if (!RELLENO.has(p)) votar(buscar(indice, p) ?? [], 1);
     // Expresiones conocidas dentro de la frase ("wake up" en "I wake up at six") valen doble.
-    // shortcut: recorre todo el índice en cada sugerencia; con miles de notas, indexar solo las de varias palabras.
-    for (const [forma, temas] of indice) {
-      const partes = forma.split(' ');
-      if (
-        partes.length > 1 &&
-        !partes.every((x) => RELLENO.has(x)) &&
-        frase.includes(` ${forma} `)
-      ) {
-        votar(temas, 2);
-      }
+    for (const [forma, temas] of indice.expresiones) {
+      if (frase.includes(` ${forma} `)) votar(temas, 2);
     }
   }
   const orden = [...votos.keys()];

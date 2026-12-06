@@ -1,5 +1,4 @@
 import * as Haptics from 'expo-haptics';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -13,6 +12,7 @@ import {
 } from '@/domain/respuesta';
 import type { Calificacion } from '@/domain/srs';
 import { hablar } from '@/services/voz';
+import { BotonEscuchar } from '@/ui/BotonEscuchar';
 import { Cartulina } from '@/ui/Cartulina';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
@@ -147,19 +147,11 @@ export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalifica
               style={[texto.cuerpoFuerte, styles.flex, { color: color[revision] }]}>
               {resultado}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Escuchar en inglés"
+            <BotonEscuchar
               onPress={() =>
                 void hablar(ejercicio.tipo === 'crear' ? escrito : (ficha.example ?? ficha.en))
               }
-              style={({ pressed }) => [styles.botonIcono, pressed && styles.presionado]}>
-              <SymbolView
-                name={{ ios: 'speaker.wave.2', android: 'volume_up', web: 'volume_up' }}
-                tintColor={c.acento}
-                size={24}
-              />
-            </Pressable>
+            />
           </View>
           <Calificar
             sugerida={revision === 'propia' ? undefined : CALIFICACION_SUGERIDA[revision]}
@@ -203,12 +195,6 @@ const styles = StyleSheet.create({
     borderRadius: radios.boton,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  botonIcono: {
-    width: tamanos.botonIcono,
-    height: tamanos.botonIcono,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   presionado: { transform: [{ scale: escalaPresion }] },
 });

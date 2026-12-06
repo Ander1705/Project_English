@@ -117,7 +117,7 @@ export async function agregarNota(db: Db, datos: DatosNota, ahora: number): Prom
       [id, d.en, d.es, d.example, d.comment, d.level, ahora, ahora],
     );
     await ponerTemas(db, id, d.temas);
-    await crearFichasFaltantes(db, ahora);
+    await crearFichasFaltantes(db, ahora, id);
   });
   return id;
 }

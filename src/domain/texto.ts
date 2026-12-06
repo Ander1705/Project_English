@@ -13,10 +13,10 @@ export function plegar(texto: string): string {
     .replace(/[’‘]/g, "'");
 }
 
-// "Nice to meet you!" → ["nice", "to", "meet", "you"].
+// "Nice to meet you!" → ["nice", "to", "meet", "you"]. Los números se quedan: "60% off" no es "50% off".
 export function palabras(texto: string): string[] {
   return plegar(texto)
-    .split(/[^a-zñ']+/)
+    .split(/[^a-z0-9ñ']+/)
     .map((p) => p.replace(/^'+|'+$/g, ''))
     .filter(Boolean);
 }
@@ -28,6 +28,12 @@ export function formas(texto: string): string[] {
     .split(',')
     .map((f) => palabras(f).join(' '))
     .filter(Boolean);
+}
+
+// Las formas con que se reconoce una nota. El inglés va entero: en "Can you repeat that, please?"
+// la coma es parte de la frase, no separa dos respuestas. El español sí puede traer varias.
+export function formasDeNota(en: string, es: string): string[] {
+  return [palabras(en).join(' '), ...formas(es)].filter(Boolean);
 }
 
 // Una letra de palabra (para saber dónde empieza y termina una palabra dentro de un texto plegado).

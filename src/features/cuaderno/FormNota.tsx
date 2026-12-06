@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -31,8 +31,9 @@ import {
   type Nivel,
 } from '@/data/notas';
 import { ETAPA_MAXIMA, NOMBRES_ETAPA } from '@/domain/ladder';
-import { sugerirTemas, type IndiceTemas } from '@/domain/temas';
+import { crearIndice, sugerirTemas, type IndiceTemas } from '@/domain/temas';
 import { diasHasta } from '@/domain/tiempo';
+import { Chip } from '@/ui/Chip';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
@@ -80,7 +81,7 @@ export function FormNota() {
   const { c } = useTema();
   const [db, setDb] = useState<Db | null>(null);
   const [fallo, setFallo] = useState(false);
-  const [indice, setIndice] = useState<IndiceTemas>(new Map());
+  const [indice, setIndice] = useState<IndiceTemas>(() => crearIndice([]));
   const [temasGuardados, setTemasGuardados] = useState<string[]>([]);
   const [detalle, setDetalle] = useState<DetalleNota | null>(null);
 
@@ -221,29 +222,8 @@ export function FormNota() {
     ]);
   };
 
-  const chip = (
-    etiqueta: string,
-    activo: boolean,
-    alTocar: () => void,
-    clave: string,
-  ): ReactNode => (
-    <Pressable
-      key={clave}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: activo }}
-      onPress={alTocar}
-      style={({ pressed }) => [
-        styles.chip,
-        {
-          backgroundColor: activo ? c.acentoSuave : c.superficie,
-          borderColor: activo ? c.acento : c.borde,
-        },
-        pressed && styles.presionado,
-      ]}>
-      <Text style={[texto.etiqueta, { color: activo ? c.acento : c.textoSuave }]}>
-        {activo ? `✓ ${etiqueta}` : etiqueta}
-      </Text>
-    </Pressable>
+  const chip = (etiqueta: string, activo: boolean, alTocar: () => void, clave: string) => (
+    <Chip key={clave} rol="checkbox" etiqueta={etiqueta} activo={activo} onPress={alTocar} />
   );
 
   if (fallo) {
@@ -439,13 +419,6 @@ const styles = StyleSheet.create({
     paddingVertical: espacio[3],
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio[2] },
-  chip: {
-    minHeight: tamanos.toque,
-    borderRadius: radios.pildora,
-    borderWidth: 1,
-    paddingHorizontal: espacio[4],
-    justifyContent: 'center',
-  },
   enlace: { minHeight: tamanos.toque, justifyContent: 'center' },
   boton: {
     minHeight: tamanos.botonGrande,
