@@ -21,6 +21,8 @@ import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
 
+import { DiccionarioIA } from './DiccionarioIA';
+
 // El texto con lo buscado pintado, para verlo de un vistazo dentro de la frase.
 function Resaltado({
   valor,
@@ -87,8 +89,8 @@ export function Buscar() {
   } else if (!limpio) {
     cuerpo = (
       <Text style={[texto.cuerpo, { color: c.textoSuave }]}>
-        Escribe una palabra o una frase, en inglés o en español. Te muestro qué significa y en qué
-        frases la usas.
+        Escribe una palabra o una frase, en inglés o en español. Te muestro qué significa, en qué
+        frases la usas y, con la IA, todos sus significados.
       </Text>
     );
   } else {
@@ -119,6 +121,8 @@ export function Buscar() {
             </Pressable>
           </View>
         ))}
+
+        <DiccionarioIA key={limpio} texto={limpio} />
 
         {r.enFrases.length > 0 ? titulo('En frases que ya tienes') : null}
         {r.enFrases.map((n) => (

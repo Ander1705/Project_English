@@ -76,7 +76,14 @@ const unicos = (lista: string[]) =>
   lista.filter((t, i) => lista.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i);
 
 export function FormNota() {
-  const params = useLocalSearchParams<{ id?: string; en?: string }>();
+  // en, es, ejemplo y nivel llegan llenos desde Buscar (un significado del diccionario).
+  const params = useLocalSearchParams<{
+    id?: string;
+    en?: string;
+    es?: string;
+    ejemplo?: string;
+    nivel?: string;
+  }>();
   const id = params.id ?? null;
   const { c } = useTema();
   const [db, setDb] = useState<Db | null>(null);
@@ -86,14 +93,14 @@ export function FormNota() {
   const [detalle, setDetalle] = useState<DetalleNota | null>(null);
 
   const [en, setEn] = useState(params.en ?? '');
-  const [es, setEs] = useState('');
-  const [ejemplo, setEjemplo] = useState('');
+  const [es, setEs] = useState(params.es ?? '');
+  const [ejemplo, setEjemplo] = useState(params.ejemplo ?? '');
   const [comentario, setComentario] = useState('');
-  const [nivel, setNivel] = useState<Nivel>('A1');
+  const [nivel, setNivel] = useState<Nivel>(NIVELES.find((n) => n === params.nivel) ?? 'A1');
   // null = los temas que sugiere la app; en cuanto toco uno, la lista pasa a ser mía.
   const [elegidos, setElegidos] = useState<string[] | null>(null);
   const [buscaTema, setBuscaTema] = useState('');
-  const [verMas, setVerMas] = useState(false);
+  const [verMas, setVerMas] = useState(Boolean(params.ejemplo));
   const [repetida, setRepetida] = useState<FilaCuaderno | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
@@ -282,7 +289,7 @@ export function FormNota() {
             value={es}
             onChangeText={setEs}
             placeholder="carro, mucho gusto…"
-            autoFocus={Boolean(params.en)}
+            autoFocus={Boolean(params.en) && !params.es}
             returnKeyType="done"
             onSubmitEditing={() => void guardar()}
           />
@@ -342,7 +349,9 @@ export function FormNota() {
               <View style={styles.campo}>
                 <Text style={[texto.etiqueta, { color: c.textoSuave }]}>Nivel</Text>
                 <View style={styles.chips}>
-                  {NIVELES.slice(0, 3).map((n) => chip(n, nivel === n, () => setNivel(n), n))}
+                  {NIVELES.filter((n, i) => i < 3 || n === nivel).map((n) =>
+                    chip(n, nivel === n, () => setNivel(n), n),
+                  )}
                 </View>
               </View>
               <Campo
