@@ -13,13 +13,14 @@ function contraste(a: string, b: string) {
   return (claro + 0.05) / (oscuro + 0.05);
 }
 
+const fondos: (keyof Paleta)[] = ['fondo', 'superficie', 'ficha'];
 const parejas: [keyof Paleta, keyof Paleta][] = [
-  ['texto', 'fondo'],
-  ['texto', 'ficha'],
-  ['textoSuave', 'fondo'],
-  ['textoSuave', 'superficie'],
-  ['textoSuave', 'ficha'],
-  ['acento', 'superficie'],
+  // Todo color de texto se lee sobre cualquiera de los tres fondos.
+  ...(['texto', 'textoSuave', 'acento', 'otraVez', 'dificil', 'facil'] as const).flatMap((frente) =>
+    fondos.map((fondo): [keyof Paleta, keyof Paleta] => [frente, fondo]),
+  ),
+  ['texto', 'acentoSuave'],
+  ['acento', 'acentoSuave'],
   ['sobreAcento', 'acento'],
   ['sobreCalificacion', 'otraVez'],
   ['sobreCalificacion', 'dificil'],

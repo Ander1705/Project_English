@@ -19,13 +19,14 @@ Todos los valores viven en `src/ui/tokens.ts`. Ninguna pantalla escribe un color
 
 Calificaciones: Otra vez (rojo), Difícil (ámbar), Bien (tinta azul), Fácil (verde). Además del color, cada una lleva su palabra escrita, para que nadie dependa solo del color.
 
-**Regla de contraste:** todo texto cumple 4.5:1 o más. Lo verifica una prueba automática (`src/ui/tokens.test.ts`) en los dos modos.
+**Regla de contraste:** cada color de texto (incluidos los de calificación) se lee con 4.5:1 o más sobre el fondo, las superficies y la ficha, en los dos modos. Lo verifica una prueba automática (`src/ui/tokens.test.ts`).
 
 ## Letra
 
 - **Literata** (con serifa, diseñada para leer en pantalla): las palabras y frases en inglés, los títulos y los números grandes.
 - **Figtree** (sin serifa, redonda y clara): botones, etiquetas y textos de la interfaz.
 - El **renglón mide 32**: los textos de la ficha usan altura de línea 32 o 64 para apoyarse en las líneas.
+- **Letra grande del celular:** los renglones se separan según el tamaño de letra del sistema y la línea roja baja si la cabecera crece, así el texto sigue apoyado en las líneas.
 
 ## Medidas
 

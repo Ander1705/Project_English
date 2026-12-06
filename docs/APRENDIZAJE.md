@@ -32,6 +32,19 @@ Tu PC (servidor Metro)  ──Wi-Fi──►  Expo Go en el celular
 - `main` es la versión que funciona. Cada tarea se hace en su propia rama (`feat/fichas`, `fix/racha`) y se une a `main` solo cuando pasó las revisiones y las pruebas.
 - Un **commit** es una foto del proyecto con un mensaje corto que dice qué cambió.
 
+### Tokens de diseño
+
+Un **token** es un valor de diseño con nombre: en vez de escribir `#2B59C3` en cada pantalla, se escribe `c.acento`. Si mañana cambia el azul, se cambia en un solo lugar (`src/ui/tokens.ts`).
+
+```
+tokens.ts  ──►  useTema()  ──►  cada pantalla
+(colores claro/oscuro)   (elige según el celular)   (usa c.fondo, c.texto…)
+```
+
+- **Modo claro y oscuro:** `useTema()` mira el tema del celular y entrega la paleta correcta.
+- **Resorte (spring):** en vez de decir "la animación dura 300 ms", se describe un resorte: cuánto dura y cuánto rebota (`dampingRatio`: 1 = nada, 0.68 = un rebote suave). Así el volteo de la ficha se siente físico.
+- **Prueba de contraste:** una prueba automática calcula si cada texto se lee bien sobre su fondo (mínimo 4.5 a 1, la norma WCAG). Si alguien cambia un color y queda ilegible, la prueba falla.
+
 ### Glosario
 
 - **SDK de Expo:** el paquete de versiones de Expo que se prueban juntas (usamos el 58).

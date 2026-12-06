@@ -37,10 +37,10 @@ const claro: Paleta = {
   borde: '#C5CEDB',
   pista: '#DFE5EE',
   barra: 'rgba(248,250,253,0.8)',
-  otraVez: '#C93B3B',
-  dificil: '#A86412',
+  otraVez: '#C23434',
+  dificil: '#95560C',
   bien: '#2B59C3',
-  facil: '#2F7D4F',
+  facil: '#2A7247',
   sobreCalificacion: '#FFFFFF',
 };
 
@@ -90,12 +90,18 @@ export const fuentes = {
   uiNegrita: 'Figtree_700Bold',
 };
 
+// Distancia entre las líneas de la cartulina: el texto de las fichas se apoya en ella.
+export const renglon = 32;
+// Altura mínima de la cabecera de la ficha (donde va la línea roja del margen).
+export const margenFicha = 56;
+
 // En Android la fuente propia ya trae su grosor: no se usa fontWeight.
 export const texto = {
-  palabraGrande: { fontFamily: fuentes.palabra, fontSize: 52, lineHeight: 60 },
+  palabraGrande: { fontFamily: fuentes.palabra, fontSize: 52, lineHeight: renglon * 2 },
   titulo: { fontFamily: fuentes.palabra, fontSize: 32, lineHeight: 38 },
   numero: { fontFamily: fuentes.palabra, fontSize: 44, lineHeight: 64 },
-  ejemplo: { fontFamily: fuentes.palabraCursiva, fontSize: 19, lineHeight: 32 },
+  ejemplo: { fontFamily: fuentes.palabraCursiva, fontSize: 19, lineHeight: renglon },
+  cuerpoFicha: { fontFamily: fuentes.ui, fontSize: 16, lineHeight: renglon },
   encabezado: { fontFamily: fuentes.uiNegrita, fontSize: 19, lineHeight: 24 },
   cuerpoFuerte: { fontFamily: fuentes.uiSemi, fontSize: 17, lineHeight: 22 },
   boton: { fontFamily: fuentes.uiSemi, fontSize: 17, lineHeight: 22 },
@@ -105,20 +111,16 @@ export const texto = {
   mini: { fontFamily: fuentes.uiMedia, fontSize: 12, lineHeight: 16 },
 };
 
-// Distancia entre las líneas de la cartulina: el texto de las fichas se apoya en ella.
-export const renglon = 32;
-// Altura de la línea roja del margen en las fichas.
-export const margenFicha = 56;
-
 export const espacio = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 14: 56 };
 
 export const radios = { icono: 10, boton: 14, tarjeta: 18, ficha: 26, pildora: 999 };
 
-export const tamanos = { toque: 48, botonIcono: 44, botonGrande: 52 };
+export const tamanos = { toque: 48, botonIcono: 48, botonGrande: 52 };
 
-// Resortes para Reanimated (withSpring): duración aproximada en ms y qué tanto rebota (1 = nada).
+// Resortes para Reanimated (withSpring): qué tanto rebota (1 = nada) y su duración "percibida";
+// Reanimated tarda en asentarse 1,5 veces esa duración (500 → ~750 ms).
 export const resortes = {
-  volteo: { duration: 700, dampingRatio: 0.68 },
+  volteo: { duration: 500, dampingRatio: 0.68 },
   retorno: { duration: 450, dampingRatio: 0.75 },
   presion: { duration: 160, dampingRatio: 1 },
   entrada: { duration: 520, dampingRatio: 0.85 },

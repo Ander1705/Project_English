@@ -1,48 +1,73 @@
-import { useState, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { type ReactNode } from 'react';
+import {
+  Platform,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { useTema } from './tema';
-import { margenFicha, radios, renglon } from './tokens';
+import { espacio, margenFicha, radios, renglon } from './tokens';
+
+// Se dibujan siempre estos renglones y el papel recorta los que sobran: así no hay que medir la ficha.
+const RENGLONES = 30;
+
+// boxShadow no se dibuja antes de Android 9: ahí un borde fino separa la ficha del fondo.
+const sinSombra = Platform.OS === 'android' && Platform.Version < 28;
 
 type Props = {
+  // Lo que va encima del margen rojo (por ejemplo, el idioma). Si crece con la letra grande, el margen baja.
+  cabecera?: ReactNode;
   children?: ReactNode;
+  // Tamaño y posición de la ficha. Las esquinas y el relleno los pone la cartulina.
   style?: StyleProp<ViewStyle>;
-  // Altura de la línea roja del margen, medida desde arriba.
-  margenArriba?: number;
 };
 
 // Superficie de ficha de estudio: papel con renglones azules y margen rojo.
-export function Cartulina({ children, style, margenArriba = margenFicha }: Props) {
+// Pensada para fichas protagonistas (la pila de estudio), no para listas largas.
+export function Cartulina({ cabecera, children, style }: Props) {
   const { c, sombra } = useTema();
-  const [alto, setAlto] = useState(0);
-  const renglones = Math.max(0, Math.floor((alto - margenArriba) / renglon));
+  // El texto agranda su altura de línea con la letra del sistema; los renglones también, para seguir alineados.
+  const paso = renglon * useWindowDimensions().fontScale;
 
   return (
     <View
-      onLayout={(e) => setAlto(e.nativeEvent.layout.height)}
       style={[
-        { backgroundColor: c.ficha, borderRadius: radios.ficha, boxShadow: sombra.ficha },
+        styles.ficha,
+        { backgroundColor: c.ficha, boxShadow: sombra.ficha },
+        sinSombra && { borderWidth: StyleSheet.hairlineWidth, borderColor: c.borde },
         style,
       ]}>
-      <View pointerEvents="none" style={[styles.papel, { borderRadius: radios.ficha }]}>
-        {Array.from({ length: renglones }, (_, i) => (
-          <View
-            key={i}
-            style={[
-              styles.linea,
-              { top: margenArriba + (i + 1) * renglon, backgroundColor: c.linea },
-            ]}
-          />
-        ))}
-        <View style={[styles.margen, { top: margenArriba, backgroundColor: c.margen }]} />
+      <View style={styles.papel}>
+        <View style={[styles.cabecera, { borderBottomColor: c.margen }]}>{cabecera}</View>
+        <View style={styles.cuerpo}>
+          <View pointerEvents="none" style={styles.renglones}>
+            {Array.from({ length: RENGLONES }, (_, i) => (
+              <View
+                key={i}
+                style={[styles.linea, { top: (i + 1) * paso - 1, backgroundColor: c.linea }]}
+              />
+            ))}
+          </View>
+          {children}
+        </View>
       </View>
-      {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  papel: { position: 'absolute', inset: 0, overflow: 'hidden' },
+  ficha: { borderRadius: radios.ficha },
+  papel: { flexGrow: 1, borderRadius: radios.ficha, overflow: 'hidden' },
+  cabecera: {
+    minHeight: margenFicha,
+    justifyContent: 'center',
+    paddingHorizontal: espacio[6],
+    borderBottomWidth: 2,
+  },
+  cuerpo: { flexGrow: 1, paddingHorizontal: espacio[6], paddingBottom: espacio[6] },
+  renglones: { position: 'absolute', inset: 0 },
   linea: { position: 'absolute', left: 0, right: 0, height: 1 },
-  margen: { position: 'absolute', left: 0, right: 0, height: 2 },
 });
