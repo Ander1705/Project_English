@@ -1,0 +1,159 @@
+/** @jest-environment node */
+import { MINUTO } from '../domain/tiempo';
+import { MIGRATIONS, migrate, type Db } from './database';
+import { crearDbPrueba } from './dbPrueba';
+import { guardarRepaso, listarEtiquetas, listarNotas } from './fichas';
+import { MAZO_A1, VERSION_MAZO_A1 } from './mazoA1';
+import { idDelMazo, sembrarMazo, type TemaMazo } from './semilla';
+
+const ahora = Date.UTC(2026, 11, 5, 15);
+const mini: TemaMazo[] = [
+  {
+    tema: 'Casa',
+    palabras: [
+      ['kitchen', 'cocina', 'The kitchen is small.'],
+      ['door', 'puerta'],
+    ],
+  },
+  { tema: 'Comida', palabras: [['bread', 'pan']] },
+];
+
+async function dbSembrada(): Promise<Db> {
+  const db = await crearDbPrueba();
+  await migrate(db);
+  await sembrarMazo(db, mini, 1, ahora);
+  return db;
+}
+
+const contar = async (db: Db, tabla: string) =>
+  (await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabla}`, []))!.n;
+
+test('migrar deja la base en la última versión y se puede repetir', async () => {
+  const db = await crearDbPrueba();
+  await migrate(db);
+  await migrate(db);
+  const fila = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
+  expect(fila?.user_version).toBe(MIGRATIONS.length);
+});
+
+test('sembrar crea cada palabra con sus dos fichas y su tema, una sola vez', async () => {
+  const db = await dbSembrada();
+  await sembrarMazo(db, mini, 1, ahora);
+  expect(await contar(db, 'notes')).toBe(3);
+  expect(await contar(db, 'cards')).toBe(6);
+  expect(await listarEtiquetas(db)).toEqual([
+    { name: 'Casa', total: 2 },
+    { name: 'Comida', total: 1 },
+  ]);
+  const ficha = await db.getFirstAsync<{ state: number; due: number; direction: string }>(
+    'SELECT state, due, direction FROM cards WHERE id = ?',
+    [`${idDelMazo('kitchen')}:p`],
+  );
+  expect(ficha).toEqual({ state: 0, due: ahora, direction: 'producir' });
+});
+
+test('al subir la versión agrega lo nuevo sin pisar lo que el usuario editó', async () => {
+  const db = await dbSembrada();
+  await db.runAsync("UPDATE notes SET es = 'mi cocina' WHERE id = ?", [idDelMazo('kitchen')]);
+  const mas: TemaMazo[] = [...mini, { tema: 'Casa', palabras: [['window', 'ventana']] }];
+  await sembrarMazo(db, mas, 2, ahora);
+  expect(await contar(db, 'notes')).toBe(4);
+  expect(await contar(db, 'cards')).toBe(8);
+  const cocina = await db.getFirstAsync<{ es: string }>('SELECT es FROM notes WHERE id = ?', [
+    idDelMazo('kitchen'),
+  ]);
+  expect(cocina?.es).toBe('mi cocina');
+});
+
+test('listarNotas filtra por tema y por difíciles', async () => {
+  const db = await dbSembrada();
+  expect((await listarNotas(db, { etiqueta: 'Casa' })).map((n) => n.en)).toEqual([
+    'kitchen',
+    'door',
+  ]);
+  expect(await listarNotas(db, { soloDificiles: true })).toEqual([]);
+  await db.runAsync('UPDATE cards SET lapses = 2 WHERE id = ?', [`${idDelMazo('door')}:r`]);
+  expect(await listarNotas(db, { soloDificiles: true })).toEqual([
+    { id: idDelMazo('door'), en: 'door', es: 'puerta', example: null },
+  ]);
+  expect(await listarNotas(db, { nivel: 'A2' })).toEqual([]);
+});
+
+test('guardarRepaso cambia la ficha y anota el historial', async () => {
+  const db = await dbSembrada();
+  const id = `${idDelMazo('kitchen')}:r`;
+  await guardarRepaso(db, id, 'bien', 'fichas', ahora, 3200);
+  expect(await db.getFirstAsync('SELECT state, due, reps FROM cards WHERE id = ?', [id])).toEqual({
+    state: 1,
+    due: ahora + 10 * MINUTO,
+    reps: 1,
+  });
+  expect(
+    await db.getAllAsync(
+      'SELECT card_id, rating, mode, state, stage, reviewed_at, duration_ms FROM review_logs',
+      [],
+    ),
+  ).toEqual([
+    {
+      card_id: id,
+      rating: 3,
+      mode: 'fichas',
+      state: 0,
+      stage: 1,
+      reviewed_at: ahora,
+      duration_ms: 3200,
+    },
+  ]);
+
+  // Una ficha que ya no existe no rompe nada ni deja historial.
+  await guardarRepaso(db, 'no-existe:r', 'bien', 'fichas', ahora);
+  expect(await contar(db, 'review_logs')).toBe(1);
+});
+
+test('borrar una palabra borra sus fichas, su historial y sus temas', async () => {
+  const db = await dbSembrada();
+  await guardarRepaso(db, `${idDelMazo('kitchen')}:r`, 'bien', 'fichas', ahora);
+  await db.runAsync('DELETE FROM notes WHERE id = ?', [idDelMazo('kitchen')]);
+  expect(await contar(db, 'cards')).toBe(4);
+  expect(await contar(db, 'review_logs')).toBe(0);
+  expect(await contar(db, 'note_tags')).toBe(2);
+});
+
+describe('mazo A1', () => {
+  const todas = MAZO_A1.flatMap((t) =>
+    t.palabras.map((p) => ({ tema: t.tema, en: p[0], es: p[1], ejemplo: p[2] })),
+  );
+
+  test('tiene entre 300 y 400 palabras y frases', () => {
+    expect(todas.length).toBeGreaterThanOrEqual(300);
+    expect(todas.length).toBeLessThanOrEqual(400);
+  });
+
+  test('no repite palabras en inglés ni significados en español', () => {
+    const repetidas = (lista: string[]) => lista.filter((x, i) => lista.indexOf(x) !== i);
+    expect(repetidas(todas.map((p) => idDelMazo(p.en)))).toEqual([]);
+    expect(repetidas(todas.map((p) => p.es.toLowerCase()))).toEqual([]);
+  });
+
+  test('sin espacios de sobra, y cada ejemplo contiene su palabra (para completar la frase)', () => {
+    for (const p of todas) {
+      expect([p.en, p.es, p.ejemplo ?? 'x'].every((s) => s === s.trim() && s.length > 0)).toBe(
+        true,
+      );
+      if (p.ejemplo && !/[.?!,']/.test(p.en)) {
+        expect(`${p.en} → ${p.ejemplo.toLowerCase().includes(p.en.toLowerCase())}`).toBe(
+          `${p.en} → true`,
+        );
+      }
+    }
+  });
+
+  test('se siembra completo en una base nueva', async () => {
+    const db = await crearDbPrueba();
+    await migrate(db);
+    await sembrarMazo(db, MAZO_A1, VERSION_MAZO_A1, ahora);
+    expect(await contar(db, 'notes')).toBe(todas.length);
+    expect(await contar(db, 'cards')).toBe(todas.length * 2);
+    expect(await contar(db, 'tags')).toBe(MAZO_A1.length);
+  });
+});
