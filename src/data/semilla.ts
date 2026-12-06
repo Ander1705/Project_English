@@ -2,7 +2,13 @@ import { crearFichasFaltantes, guardarAjuste, leerAjuste, type Db } from './data
 
 // Una palabra del mazo: [inglés, español, ejemplo opcional].
 export type EntradaMazo = readonly [en: string, es: string, ejemplo?: string];
-export type TemaMazo = { tema: string; palabras: readonly EntradaMazo[] };
+export type TemaMazo = {
+  tema: string;
+  // Versión del mazo en que entró este bloque (1 si no se dice). Al subir la versión solo se
+  // siembran los bloques nuevos: así no vuelven las palabras base que el usuario borró.
+  desde?: number;
+  palabras: readonly EntradaMazo[];
+};
 
 // Id fija a partir del inglés: si el mazo se actualiza, la misma palabra no se duplica.
 export function idDelMazo(en: string): string {
@@ -15,25 +21,27 @@ export function idDelMazo(en: string): string {
   );
 }
 
-// Siembra el mazo base la primera vez y, si sube la versión, agrega solo las palabras nuevas.
-// No toca las que ya existen: el usuario pudo editarlas.
-// shortcut: una palabra base que el usuario borró vuelve al subir la versión; guardar las borradas si molesta.
+// Siembra el mazo base la primera vez y, si sube la versión, agrega solo los bloques nuevos.
+// No toca las que ya existen (el usuario pudo editarlas) ni repite una que ya está en su cuaderno.
 export async function sembrarMazo(
   db: Db,
   mazo: readonly TemaMazo[],
   version: number,
   ahora: number,
 ): Promise<void> {
-  if (Number((await leerAjuste(db, 'mazo_a1')) ?? 0) >= version) return;
+  const previa = Number((await leerAjuste(db, 'mazo_a1')) ?? 0);
+  if (previa >= version) return;
   await db.withTransactionAsync(async () => {
-    for (const { tema, palabras } of mazo) {
+    for (const { tema, palabras, desde = 1 } of mazo) {
+      if (desde <= previa) continue;
       await db.runAsync('INSERT OR IGNORE INTO tags (name) VALUES (?)', [tema]);
       for (const [en, es, ejemplo] of palabras) {
         const id = idDelMazo(en);
         const { changes } = await db.runAsync(
           `INSERT OR IGNORE INTO notes (id, en, es, example, level, origin, created_at, updated_at)
-          VALUES (?, ?, ?, ?, 'A1', 'base', ?, ?)`,
-          [id, en, es, ejemplo ?? null, ahora, ahora],
+          SELECT ?, ?, ?, ?, 'A1', 'base', ?, ?
+          WHERE NOT EXISTS (SELECT 1 FROM notes WHERE lower(trim(en, ' .?!¿¡')) = lower(trim(?, ' .?!¿¡')))`,
+          [id, en, es, ejemplo ?? null, ahora, ahora, en],
         );
         if (changes === 0) continue;
         await db.runAsync(

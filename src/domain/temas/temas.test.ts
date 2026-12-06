@@ -17,12 +17,20 @@ const indice = crearIndice([
   { en: 'wake up', es: 'despertarse', temas: ['Rutina'] },
   { en: 'I am', es: 'yo soy, yo estoy', temas: ['Verbo to be y pronombres'] },
   { en: 'The check, please.', es: 'La cuenta, por favor.', temas: ['Restaurante'] },
+  { en: 'so', es: 'entonces, así que', temas: ['Comodines para hablar'] },
+  { en: 'you know', es: '¿sabes?, tú sabes', temas: ['Comodines para hablar'] },
+  { en: 'coffee', es: 'café', temas: ['Comida'] },
 ]);
 const { toBe, presenteSimple, presenteContinuo } = TEMAS_GRAMATICA;
 
 test('el inglés con coma es una sola expresión: "please" solo no es del restaurante', () => {
   expect(sugerirTemas('please', '', indice).vocabulario).toEqual([]);
   expect(sugerirTemas('I want the check, please', '', indice).vocabulario).toEqual(['Restaurante']);
+});
+
+test('un comodín solo va a Comodines; dentro de una frase manda el tema de la frase', () => {
+  expect(sugerirTemas('you know', '', indice).vocabulario).toEqual(['Comodines para hablar']);
+  expect(sugerirTemas('So, I want coffee', '', indice).vocabulario[0]).toBe('Comida');
 });
 
 test('una palabra conocida, en inglés o en español, va a su tema', () => {

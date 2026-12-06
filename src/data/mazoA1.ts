@@ -1,7 +1,7 @@
 import type { TemaMazo } from './semilla';
 
 // Súbela cuando agregues palabras: la app siembra solo las que falten.
-export const VERSION_MAZO_A1 = 1;
+export const VERSION_MAZO_A1 = 2;
 
 // Mazo base A1, escrito para Eco. Español de Colombia. Cuando una palabra en español
 // puede ser dos en inglés, el paréntesis aclara cuál es (por ejemplo, "buenas noches").
@@ -519,6 +519,37 @@ export const MAZO_A1: readonly TemaMazo[] = [
       ['because', 'porque', "I'm happy because it's Friday."],
       ['Do you like coffee?', '¿Te gusta el café?'],
       ['What is this?', '¿Qué es esto?'],
+    ],
+  },
+  {
+    // Las palabras que se dicen al hablar para ganar tiempo, cambiar de tema o sonar natural.
+    tema: 'Comodines para hablar',
+    desde: 2,
+    palabras: [
+      ['so', 'entonces, así que', 'So, what do you want to eat?'],
+      ['well', 'bueno, pues (al empezar a responder)', 'Well, I think it is a good idea.'],
+      ['you know', '¿sabes?, tú sabes', "It's a big city, you know?"],
+      ['I mean', 'o sea, quiero decir', 'I like it. I mean, I love it!'],
+      ['It was, like, really big.', 'Era, como que, muy grande.'],
+      ['actually', 'en realidad, la verdad es que', "Actually, I don't like coffee."],
+      ['anyway', 'en fin, bueno (para cambiar de tema)', 'Anyway, see you tomorrow.'],
+      ['by the way', 'por cierto', 'By the way, where is your brother?'],
+      ['of course', 'claro, por supuesto', 'Of course you can come.'],
+      ['sure', 'claro, listo', 'Sure, no problem.'],
+      ['okay', 'bueno, ok', "Okay, let's go."],
+      ['Really?', '¿En serio?'],
+      ['I see.', 'Ya veo, ya entiendo.'],
+      ['I think', 'creo que', 'I think it is Monday.'],
+      ['I guess', 'supongo', 'I guess you are right.'],
+      ['maybe', 'tal vez, de pronto', 'Maybe we can go on Saturday.'],
+      ['Let me think.', 'Déjame pensar.'],
+      ['kind of', 'más o menos, como', "I'm kind of tired."],
+      ['to be honest', 'para ser sincero', 'To be honest, I am nervous.'],
+      ['basically', 'básicamente', 'Basically, it is a small house.'],
+      ["It's cold, right?", 'Hace frío, ¿cierto?'],
+      ['Exactly!', '¡Exacto!'],
+      ['No way!', '¡No puede ser!'],
+      ['Cool!', '¡Qué chévere!'],
     ],
   },
 ];

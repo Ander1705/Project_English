@@ -52,13 +52,28 @@ test('sembrar crea cada palabra con sus dos fichas y su tema, una sola vez', asy
   expect(ficha).toEqual({ state: 0, due: ahora, direction: 'producir' });
 });
 
-test('al subir la versión agrega lo nuevo sin pisar lo que el usuario editó', async () => {
+test('al subir la versión agrega lo nuevo sin pisar ni revivir ni repetir', async () => {
   const db = await dbSembrada();
   await db.runAsync("UPDATE notes SET es = 'mi cocina' WHERE id = ?", [idDelMazo('kitchen')]);
-  const mas: TemaMazo[] = [...mini, { tema: 'Casa', palabras: [['window', 'ventana']] }];
+  // Borró una palabra base y ya tenía "You know?" en su cuaderno.
+  await db.runAsync('DELETE FROM notes WHERE id = ?', [idDelMazo('bread')]);
+  await db.runAsync(
+    `INSERT INTO notes (id, en, es, origin, created_at, updated_at)
+    VALUES ('c-1', 'You know?', '¿sabes?', 'cuaderno', 0, 0)`,
+    [],
+  );
+  const mas: TemaMazo[] = [
+    ...mini,
+    { tema: 'Casa', desde: 2, palabras: [['window', 'ventana']] },
+    { tema: 'Comodines para hablar', desde: 2, palabras: [['you know', '¿sabes?']] },
+  ];
   await sembrarMazo(db, mas, 2, ahora);
+  // kitchen, door, la de su cuaderno y window: bread no vuelve y "you know" no se repite.
   expect(await contar(db, 'notes')).toBe(4);
   expect(await contar(db, 'cards')).toBe(8);
+  expect(
+    await db.getFirstAsync('SELECT 1 AS hay FROM notes WHERE id = ?', [idDelMazo('bread')]),
+  ).toBeNull();
   const cocina = await db.getFirstAsync<{ es: string }>('SELECT es FROM notes WHERE id = ?', [
     idDelMazo('kitchen'),
   ]);
@@ -217,9 +232,9 @@ describe('mazo A1', () => {
     t.palabras.map((p) => ({ tema: t.tema, en: p[0], es: p[1], ejemplo: p[2] })),
   );
 
-  test('tiene entre 300 y 400 palabras y frases', () => {
+  test('tiene entre 300 y 450 palabras y frases', () => {
     expect(todas.length).toBeGreaterThanOrEqual(300);
-    expect(todas.length).toBeLessThanOrEqual(400);
+    expect(todas.length).toBeLessThanOrEqual(450);
   });
 
   test('no repite palabras en inglés ni significados en español', () => {

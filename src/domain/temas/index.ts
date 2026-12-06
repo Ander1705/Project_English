@@ -37,6 +37,8 @@ const TEMAS_GENERALES = new Set([
   'Adjetivos',
   'Preguntas',
   'Verbo to be y pronombres',
+  // "So, I want coffee" es de comida; el "so" solo le da el tono.
+  'Comodines para hablar',
 ]);
 
 export function crearIndice(notas: { en: string; es: string; temas: string[] }[]): IndiceTemas {
