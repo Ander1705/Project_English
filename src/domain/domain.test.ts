@@ -1,6 +1,6 @@
 import { moverEtapa } from './ladder';
 import { AJUSTES_SESION, armarSesion, type Candidata } from './session';
-import { estadoNuevo, programarRevision } from './srs';
+import { programarRevision, type EstadoRepaso } from './srs';
 import { DIA, MINUTO, diaBogota } from './tiempo';
 
 const ahora = Date.UTC(2026, 11, 5, 15); // 5 dic 2026, 10:00 en Bogotá
@@ -13,8 +13,21 @@ describe('tiempo', () => {
 });
 
 describe('srs', () => {
+  // Una ficha nueva tal como la deja SQLite (los DEFAULT de la tabla cards).
+  const nueva: EstadoRepaso = {
+    due: ahora,
+    stability: 0,
+    difficulty: 0,
+    scheduled_days: 0,
+    learning_steps: 0,
+    reps: 0,
+    lapses: 0,
+    state: 0,
+    last_review: null,
+  };
+
   test('una ficha nueva calificada Bien vuelve a los 10 minutos y luego en días', () => {
-    const primera = programarRevision(estadoNuevo(ahora), 'bien', ahora);
+    const primera = programarRevision(nueva, 'bien', ahora);
     expect(primera.state).toBe(1);
     expect(primera.due).toBe(ahora + 10 * MINUTO);
     expect(primera.last_review).toBe(ahora);
@@ -25,7 +38,7 @@ describe('srs', () => {
   });
 
   test('Otra vez en una ficha aprendida cuenta un olvido y la vuelve a aprender', () => {
-    let e = programarRevision(estadoNuevo(ahora), 'facil', ahora);
+    let e = programarRevision(nueva, 'facil', ahora);
     expect(e.state).toBe(2);
     e = programarRevision(e, 'otraVez', e.due);
     expect(e.state).toBe(3);
@@ -34,7 +47,7 @@ describe('srs', () => {
 
   test('Fácil la aleja más que Bien, y Bien más que Difícil', () => {
     const base = programarRevision(
-      programarRevision(estadoNuevo(ahora), 'bien', ahora),
+      programarRevision(nueva, 'bien', ahora),
       'bien',
       ahora + 10 * MINUTO,
     );
@@ -47,7 +60,7 @@ describe('srs', () => {
   });
 
   test('da siempre el mismo resultado con los mismos datos', () => {
-    const e = programarRevision(estadoNuevo(ahora), 'facil', ahora);
+    const e = programarRevision(nueva, 'facil', ahora);
     expect(programarRevision(e, 'bien', e.due)).toEqual(programarRevision(e, 'bien', e.due));
   });
 });

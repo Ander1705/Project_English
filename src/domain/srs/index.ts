@@ -1,4 +1,4 @@
-import { createEmptyCard, fsrs, generatorParameters, Rating, type Card, type Grade } from 'ts-fsrs';
+import { fsrs, generatorParameters, Rating, type Card, type Grade } from 'ts-fsrs';
 
 export type Calificacion = 'otraVez' | 'dificil' | 'bien' | 'facil';
 
@@ -19,10 +19,6 @@ export const CALIFICACION_FSRS: Record<Calificacion, Grade> = {
 
 // fuzz: corre un poco las fechas para que las palabras aprendidas el mismo día no vuelvan todas juntas.
 const programador = fsrs(generatorParameters({ enable_fuzz: true }));
-
-export function estadoNuevo(ahora: number): EstadoRepaso {
-  return aEstado(createEmptyCard(new Date(ahora)));
-}
 
 // Calcula cuándo vuelve la ficha según cómo respondí.
 export function programarRevision(

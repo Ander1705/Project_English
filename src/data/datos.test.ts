@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { MINUTO } from '../domain/tiempo';
-import { MIGRATIONS, migrate, type Db } from './database';
+import { MIGRATIONS, migrate, transaccionesEnFila, type Db } from './database';
 import { crearDbPrueba } from './dbPrueba';
 import { guardarRepaso, listarEtiquetas, listarNotas } from './fichas';
 import { MAZO_A1, VERSION_MAZO_A1 } from './mazoA1';
@@ -108,6 +108,19 @@ test('guardarRepaso cambia la ficha y anota el historial', async () => {
   // Una ficha que ya no existe no rompe nada ni deja historial.
   await guardarRepaso(db, 'no-existe:r', 'bien', 'fichas', ahora);
   expect(await contar(db, 'review_logs')).toBe(1);
+});
+
+test('dos respuestas al mismo tiempo se guardan las dos, aunque antes falle otra', async () => {
+  const db = transaccionesEnFila(await dbSembrada());
+  const fallida = db.withTransactionAsync(async () => {
+    throw new Error('falla a propósito');
+  });
+  await Promise.all([
+    expect(fallida).rejects.toThrow('falla a propósito'),
+    guardarRepaso(db, `${idDelMazo('kitchen')}:r`, 'bien', 'fichas', ahora),
+    guardarRepaso(db, `${idDelMazo('door')}:r`, 'otraVez', 'fichas', ahora),
+  ]);
+  expect(await contar(db, 'review_logs')).toBe(2);
 });
 
 test('borrar una palabra borra sus fichas, su historial y sus temas', async () => {

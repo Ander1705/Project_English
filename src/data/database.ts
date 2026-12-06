@@ -9,6 +9,24 @@ export interface Db {
   withTransactionAsync(task: () => Promise<void>): Promise<void>;
 }
 
+// SQLite usa una sola conexión: si una transacción empieza mientras otra sigue abierta, falla
+// ("cannot start a transaction within a transaction"). Esta envoltura las pone en fila.
+export function transaccionesEnFila(db: Db): Db {
+  let fila: Promise<void> = Promise.resolve();
+  return {
+    execAsync: (sql) => db.execAsync(sql),
+    runAsync: (sql, params) => db.runAsync(sql, params),
+    getAllAsync: <T>(sql: string, params: SqlValue[]) => db.getAllAsync<T>(sql, params),
+    getFirstAsync: <T>(sql: string, params: SqlValue[]) => db.getFirstAsync<T>(sql, params),
+    withTransactionAsync(task) {
+      const turno = fila.then(() => db.withTransactionAsync(task));
+      // Si una falla, la siguiente igual se ejecuta.
+      fila = turno.catch(() => undefined);
+      return turno;
+    },
+  };
+}
+
 export const DATABASE_NAME = 'eco.db';
 
 // Cada cambio de la base es un elemento nuevo al final. Nunca se edita uno que ya salió.
