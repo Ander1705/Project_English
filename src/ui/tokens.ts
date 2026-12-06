@@ -100,6 +100,8 @@ export const texto = {
   palabraGrande: { fontFamily: fuentes.palabra, fontSize: 52, lineHeight: renglon * 2 },
   titulo: { fontFamily: fuentes.palabra, fontSize: 32, lineHeight: 38 },
   numero: { fontFamily: fuentes.palabra, fontSize: 44, lineHeight: 64 },
+  // Para frases largas en la ficha ("How old are you?"): una línea de texto por renglón.
+  fraseFicha: { fontFamily: fuentes.palabra, fontSize: 26, lineHeight: renglon },
   ejemplo: { fontFamily: fuentes.palabraCursiva, fontSize: 19, lineHeight: renglon },
   cuerpoFicha: { fontFamily: fuentes.ui, fontSize: 16, lineHeight: renglon },
   encabezado: { fontFamily: fuentes.uiNegrita, fontSize: 19, lineHeight: 24 },
@@ -124,6 +126,21 @@ export const resortes = {
   retorno: { duration: 450, dampingRatio: 0.75 },
   presion: { duration: 160, dampingRatio: 1 },
   entrada: { duration: 520, dampingRatio: 0.85 },
+  // La ficha se va de la pantalla llevando la velocidad del dedo.
+  salida: { duration: 350, dampingRatio: 1 },
+  // La ficha nueva de arriba se asienta con un rebote corto.
+  rebote: { duration: 300, dampingRatio: 0.5 },
 };
+
+// Pila de fichas: cuántas se ven y cuánto se encoge y baja cada una detrás de la de arriba.
+export const pila = { visibles: 3, escala: 0.05, bajada: 12 };
+
+// Volteo: perspectiva 3D, cuánto crece y sube la ficha a mitad de giro (se "levanta de la mesa")
+// y cuánto se oscurece la cara que se aleja de la luz.
+export const volteo = { perspectiva: 1200, elevacion: 1.05, subida: 10, sombra: 0.18 };
+
+// Deslizar: fracción del ancho o velocidad (dp/s) para que la ficha se vaya,
+// inclinación máxima en grados y opacidad máxima del tinte de calificación.
+export const deslizar = { umbral: 0.3, velocidad: 800, inclinacion: 10, tinte: 0.14 };
 
 export const tiempos = { rapido: 160, normal: 260, lento: 420, escalonado: 45 };
