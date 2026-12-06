@@ -1,7 +1,7 @@
 import { moverEtapa, mueveLaEscalera } from './ladder';
 import { AJUSTES_SESION, armarSesion, type Candidata } from './session';
 import { programarRevision, type EstadoRepaso } from './srs';
-import { DIA, MINUTO, diaBogota, inicioDelDiaBogota } from './tiempo';
+import { DIA, MINUTO, diaBogota, diasHasta, inicioDelDiaBogota } from './tiempo';
 
 const ahora = Date.UTC(2026, 11, 5, 15); // 5 dic 2026, 10:00 en Bogotá
 
@@ -11,6 +11,14 @@ describe('tiempo', () => {
     expect(diaBogota(Date.UTC(2026, 11, 6, 5, 0))).toBe('2026-12-06');
     expect(inicioDelDiaBogota(Date.UTC(2026, 11, 6, 4, 59))).toBe(Date.UTC(2026, 11, 5, 5));
     expect(inicioDelDiaBogota(Date.UTC(2026, 11, 6, 5, 0))).toBe(Date.UTC(2026, 11, 6, 5));
+  });
+
+  test('cuenta los días por calendario: a las 11 p. m., algo de la 1 a. m. es mañana', () => {
+    const noche = Date.UTC(2026, 11, 6, 4); // 5 dic, 11 p. m. en Bogotá
+    expect(diasHasta(noche + 2 * 60 * MINUTO, noche)).toBe(1);
+    expect(diasHasta(noche - 60 * MINUTO, noche)).toBe(0);
+    expect(diasHasta(noche + 3 * DIA, noche)).toBe(3);
+    expect(diasHasta(noche - 2 * DIA, noche)).toBe(-2);
   });
 });
 

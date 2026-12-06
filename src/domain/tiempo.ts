@@ -12,3 +12,8 @@ export function diaBogota(ms: number): string {
 export function inicioDelDiaBogota(ms: number): number {
   return Math.floor((ms - BOGOTA) / DIA) * DIA + BOGOTA;
 }
+
+// Cuántos días de calendario (en Bogotá) faltan: 0 = hoy, 1 = mañana; negativo = ya pasó.
+export function diasHasta(ms: number, ahora: number): number {
+  return Math.round((inicioDelDiaBogota(ms) - inicioDelDiaBogota(ahora)) / DIA);
+}

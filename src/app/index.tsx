@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,23 +9,30 @@ import { abrirDb } from '@/data/db';
 import { contarNotas } from '@/data/fichas';
 import { Cartulina } from '@/ui/Cartulina';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, resortes, tamanos, texto } from '@/ui/tokens';
+import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
 
 const entrada = FadeInDown.springify(resortes.entrada.duration).dampingRatio(
   resortes.entrada.dampingRatio,
 );
+// El cuaderno entra un poco después que la tarjeta principal.
+const entradaSegunda = FadeInDown.delay(tiempos.escalonado * 2)
+  .springify(resortes.entrada.duration)
+  .dampingRatio(resortes.entrada.dampingRatio);
 
 export default function Inicio() {
   const { c } = useTema();
   const [total, setTotal] = useState<number | null>(null);
 
   // Abrir la base aquí también prepara el mazo la primera vez, antes de entrar a estudiar.
-  useEffect(() => {
-    abrirDb()
-      .then(contarNotas)
-      .then(setTotal)
-      .catch(() => setTotal(null));
-  }, []);
+  // Se vuelve a contar al regresar, por si agregué o borré palabras.
+  useFocusEffect(
+    useCallback(() => {
+      abrirDb()
+        .then(contarNotas)
+        .then(setTotal)
+        .catch(() => setTotal(null));
+    }, []),
+  );
 
   return (
     <SafeAreaView style={[styles.pantalla, { backgroundColor: c.fondo }]}>
@@ -63,6 +70,41 @@ export default function Inicio() {
           </Cartulina>
         </Pressable>
       </Animated.View>
+
+      <Animated.View entering={entradaSegunda}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Mi cuaderno"
+          accessibilityHint="Abre tus palabras para buscarlas, editarlas o agregar más"
+          onPress={() => router.push('/cuaderno')}
+          style={({ pressed }) => [
+            styles.tarjeta,
+            { backgroundColor: c.superficie, borderColor: c.borde },
+            pressed && styles.presionado,
+          ]}>
+          <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>Mi cuaderno</Text>
+          <Text style={[texto.nota, { color: c.textoSuave }]}>
+            Tus palabras y frases, ordenadas por tema.
+          </Text>
+        </Pressable>
+      </Animated.View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Agregar palabra"
+        onPress={() => router.push('/nota')}
+        style={({ pressed }) => [
+          styles.agregar,
+          { backgroundColor: c.acento },
+          pressed && styles.presionado,
+        ]}>
+        <SymbolView
+          name={{ ios: 'plus', android: 'add', web: 'add' }}
+          tintColor={c.sobreAcento}
+          size={22}
+        />
+        <Text style={[texto.boton, { color: c.sobreAcento }]}>Agregar palabra</Text>
+      </Pressable>
     </SafeAreaView>
   );
 }
@@ -70,6 +112,18 @@ export default function Inicio() {
 const styles = StyleSheet.create({
   pantalla: { flex: 1, padding: espacio[5], paddingTop: espacio[6], gap: espacio[4] },
   fila: { flexDirection: 'row', alignItems: 'center' },
+  tarjeta: { borderRadius: radios.tarjeta, borderWidth: 1, padding: espacio[4], gap: espacio[1] },
+  // Abajo a la derecha, dentro del área segura (por eso no va con position absolute).
+  agregar: {
+    marginTop: 'auto',
+    alignSelf: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacio[2],
+    minHeight: tamanos.botonGrande,
+    paddingHorizontal: espacio[5],
+    borderRadius: radios.pildora,
+  },
   titulo: { flex: 1 },
   botonIcono: {
     width: tamanos.botonIcono,
