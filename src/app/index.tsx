@@ -54,6 +54,23 @@ export default function Inicio() {
         {total === null ? ' ' : `${total} palabras en tu mazo`}
       </Text>
 
+      <Pressable
+        accessibilityRole="search"
+        accessibilityLabel="Buscar una palabra o frase"
+        onPress={() => router.push('/buscar')}
+        style={({ pressed }) => [
+          styles.buscar,
+          { backgroundColor: c.superficie, borderColor: c.borde },
+          pressed && styles.presionado,
+        ]}>
+        <SymbolView
+          name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
+          tintColor={c.textoSuave}
+          size={22}
+        />
+        <Text style={[texto.cuerpo, { color: c.textoSuave }]}>Buscar una palabra o frase</Text>
+      </Pressable>
+
       <Animated.View entering={entrada}>
         <Pressable
           accessibilityRole="button"
@@ -113,6 +130,15 @@ const styles = StyleSheet.create({
   pantalla: { flex: 1, padding: espacio[5], paddingTop: espacio[6], gap: espacio[4] },
   fila: { flexDirection: 'row', alignItems: 'center' },
   tarjeta: { borderRadius: radios.tarjeta, borderWidth: 1, padding: espacio[4], gap: espacio[1] },
+  buscar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacio[3],
+    minHeight: tamanos.botonGrande,
+    borderRadius: radios.boton,
+    borderWidth: 1,
+    paddingHorizontal: espacio[4],
+  },
   // Abajo a la derecha, dentro del área segura (por eso no va con position absolute).
   agregar: {
     marginTop: 'auto',

@@ -1,3 +1,5 @@
+import { formas, palabras } from '../texto';
+
 // Sugerir el tema de una palabra o frase nueva sin IA: se busca entre las que ya tienen tema
 // ("carro" está en Transporte, así que "Lavo el carro" también va a Transporte) y unas reglas
 // sencillas reconocen la gramática de A1.
@@ -43,35 +45,6 @@ const TEMAS_GENERALES = new Set([
   'Preguntas',
   'Verbo to be y pronombres',
 ]);
-
-// Minúsculas, sin tildes (mucha gente escribe "cancion") y con un solo tipo de apóstrofo.
-function normalizar(texto: string): string {
-  return texto
-    .toLowerCase()
-    .replace(/[áà]/g, 'a')
-    .replace(/[éè]/g, 'e')
-    .replace(/[íì]/g, 'i')
-    .replace(/[óò]/g, 'o')
-    .replace(/[úùü]/g, 'u')
-    .replace(/[’‘]/g, "'")
-    .trim();
-}
-
-function palabras(texto: string): string[] {
-  return normalizar(texto)
-    .split(/[^a-zñ']+/)
-    .map((p) => p.replace(/^'+|'+$/g, ''))
-    .filter(Boolean);
-}
-
-// "bañarse, ducharse" o "buenas noches (al llegar)": cada forma por separado y sin el paréntesis.
-function formas(texto: string): string[] {
-  return texto
-    .replace(/\([^)]*\)/g, '')
-    .split(',')
-    .map((f) => palabras(f).join(' '))
-    .filter(Boolean);
-}
 
 export function crearIndice(notas: { en: string; es: string; temas: string[] }[]): IndiceTemas {
   const indice: IndiceTemas = new Map();
