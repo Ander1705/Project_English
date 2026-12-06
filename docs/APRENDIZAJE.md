@@ -121,3 +121,65 @@ Con `git worktree` el mismo repositorio tiene **dos carpetas**, cada una en su r
 - **Worklet:** función que corre en el hilo de la UI.
 - **Valor compartido (shared value):** número que leen el hilo de React y el de la UI.
 - **Migración, transacción, llave foránea:** ver "La base de datos".
+
+## Fase 2 — Sesión diaria, cuaderno y audio
+
+### La voz
+
+`expo-speech` usa las voces que ya trae el celular, sin internet. Dos cosas que aprendimos a la mala:
+
+- En Android hay que pedir el idioma como `'en'`. Con `'en-US'` el celular no lo entendía y leía el inglés con la voz en español.
+- Cada voz tiene una id. Algunas dicen "network": suenan mejor pero necesitan internet. Por eso Ajustes › Voz las marca y deja escoger.
+
+### La sesión: un ejercicio según la etapa
+
+```
+etapa de la palabra  ──►  ejercicioDe()  ──►  qué sale en pantalla
+  1 Reconocer              voltear la ficha (inglés al frente)
+  2 Recordar               voltear la ficha (español al frente)
+  3 Escribir               escribir la palabra en inglés
+  4 Completar              llenar el hueco de la frase de ejemplo
+  5 Crear                  escribir tu propia oración con la palabra
+```
+
+- **Revisar lo escrito:** sin importar mayúsculas, tildes ni signos, y "I'm" vale lo mismo que "I am". La respuesta da **bien**, **casi** (un error de dedo) o **mal**, y la app sugiere el botón para calificar.
+- **"Casi"** se mide con la **distancia de edición**: cuántas letras hay que cambiar, poner o quitar para pasar de una palabra a otra. "kitchn" está a 1 de "kitchen". Con palabras de 3 letras no hay "casi": "cat" y "car" están a 1, pero son otra palabra.
+- **Lo que vuelve en minutos se repite al final.** Si fallas una palabra, FSRS la quiere ver en 1 o 10 minutos. Si eso cae antes de 20 minutos, la ficha se pone al final de la misma sesión.
+- **Los repasos vencen por día, no por hora.** Si un repaso toca hoy a las 8 de la noche y estudias a las 7, igual sale. Si no, estudiar siempre a la misma hora correría la ficha un día entero cada vez.
+
+### El cuaderno
+
+- **CRUD:** las cuatro cosas básicas con datos: crear, leer, actualizar y borrar. Agregar una palabra pide solo 2 campos; lo demás está en "Más detalles".
+- **Repetidas:** antes de guardar, una consulta busca la misma palabra sin mayúsculas ni signos, y avisa.
+- **Lista virtual (FlashList):** con 5.000 palabras no se dibujan las 5.000. Se dibujan las que caben en la pantalla y se reciclan al hacer scroll.
+
+### Temas automáticos (sin IA)
+
+```
+"Lavo el carro"  ──►  ¿qué palabras conozco?  ──►  carro está en Transporte  ──►  Transporte
+```
+
+- Un **índice** es una tabla que se arma una vez: palabra → temas donde aparece. Buscar en él es instantáneo.
+- Cada palabra conocida "vota" por su tema y gana el que más votos tenga. Las expresiones de varias palabras ("wake up") valen doble. Los temas generales (Números, Colores) valen la mitad, porque en "She has two cats" manda "cats".
+- La gramática se reconoce con reglas: "am/is/are + -ing" es presente continuo, y "I/you/we/they + verbo" al comienzo es presente simple.
+
+### Buscar
+
+Busca la palabra **entera**: "car" no encuentra "card". Muestra lo que significa (si ya la tienes), las frases que la contienen y los ejemplos donde aparece, con la palabra resaltada.
+
+### Lo que encontró la revisión final
+
+- **Una coma lo cambió todo.** El español puede tener varias respuestas separadas por coma ("bañarse, ducharse"). La misma regla se aplicaba al inglés, así que en "Can you repeat that, please?" bastaba escribir "please". Ahora el inglés se compara entero.
+- **Hacer una sola vez el trabajo caro.** Buscar partía las 5.000 frases con cada letra que escribías. Ahora se preparan una vez al abrir la pantalla y cada letra solo compara.
+- **Pedir a la base solo lo que se usa.** Para mostrar "12 fichas" se traían todas las palabras sin estudiar. Ahora la consulta trae las primeras, ya ordenadas, con un límite (`LIMIT`).
+- **Componentes compartidos.** El chip y el botón 🔊 estaban copiados en cuatro pantallas y ya se veían distintos. Ahora viven en `src/ui/Chip.tsx` y `src/ui/BotonEscuchar.tsx`: un cambio se hace en un solo lugar.
+- **Reservar el espacio.** Los botones de calificar aparecían al voltear la ficha, y como todo está centrado, la ficha saltaba hacia arriba. Ahora ocupan su lugar desde el principio, invisibles, y aparecen con un fundido.
+
+### Glosario de la Fase 2
+
+- **CRUD:** crear, leer, actualizar y borrar.
+- **Distancia de edición:** cuántos cambios de letra separan dos palabras.
+- **Índice:** tabla armada de antemano para buscar rápido.
+- **Lista virtual:** lista que solo dibuja lo que se ve.
+- **Componente:** una pieza de pantalla reutilizable (un botón, un chip, una ficha).
+- **LIMIT:** parte de una consulta SQL que dice cuántas filas traer como máximo.

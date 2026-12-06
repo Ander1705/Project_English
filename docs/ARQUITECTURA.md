@@ -6,7 +6,7 @@
  src/app       pantallas (Expo Router: cada archivo es una pantalla; los _layout.tsx arman la navegación)
      │
      ▼
- src/features  estado de cada sección (Zustand) y la unión entre pantallas y datos
+ src/features  cada sección: su pantalla, su estado (useState) y la unión con los datos
      │
      ├──► src/domain    lógica pura: repaso (FSRS), escalera, sesión diaria, niveles, costos
      ├──► src/data      SQLite: tablas, migraciones, consultas, mazo base A1
@@ -54,3 +54,26 @@ sessions   ai_usage   ai_cache   settings
 - **Baja** una etapa con "Otra vez". "Difícil" la deja igual.
 - **Dominada:** etapa 4 o más y el algoritmo calcula que la recordarás por 21 días o más.
 - Con el 70 % de un nivel dominado, la app propone desbloquear el siguiente.
+
+## Dónde vive cada cosa (al cerrar la Fase 2)
+
+```
+src/domain/srs        cuándo vuelve una ficha (FSRS)
+src/domain/session    arma la sesión del día y repite al final lo que vuelve en minutos
+src/domain/ladder     escalera: qué ejercicio sale según la etapa y el hueco de la frase
+src/domain/respuesta  revisa lo escrito: bien, casi o mal
+src/domain/temas      sugiere el tema de una palabra nueva y reconoce la gramática
+src/domain/buscar     busca una palabra entera en tus notas y la resalta
+src/domain/texto      limpieza común: sin mayúsculas, sin tildes, palabras y formas
+src/domain/tiempo     días en hora de Bogotá
+
+src/data/fichas       fichas: listar, guardar una respuesta, sesión de hoy
+src/data/notas        cuaderno: agregar, editar, borrar, repetidas, temas
+src/data/semilla      siembra el mazo A1 (mazoA1.ts)
+
+src/services/voz      habla en inglés con la voz elegida (voces.ts las ordena)
+
+src/ui                Flashcard, CardStack, Cartulina, Encabezado, Chip, BotonEscuchar, tokens, tema
+```
+
+Una regla práctica que salió de la Fase 2: si una pieza de pantalla se repite en dos lugares, va a `src/ui`.
