@@ -15,6 +15,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ErrorIA, MENSAJES, pedirIA } from '@/ai';
+import { explicar, type Significado } from '@/ai/prompts/explicar';
 import type { Db } from '@/data/database';
 import { abrirDb } from '@/data/db';
 import { listarEtiquetas } from '@/data/fichas';
@@ -104,6 +106,11 @@ export function FormNota() {
   const [repetida, setRepetida] = useState<FilaCuaderno | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
+  const [traduciendo, setTraduciendo] = useState(false);
+  // Los significados que trajo la IA, para cambiar al de la clase con un toque.
+  const [otros, setOtros] = useState<Significado[]>([]);
+  // Lo último que puso la IA en ejemplo y nota: eso se puede reemplazar; lo que escribí yo, no.
+  const deIA = useRef({ ejemplo: '', comentario: '' });
   const campoEs = useRef<TextInputInstance>(null);
   const campoEn = useRef<TextInputInstance>(null);
 
@@ -175,7 +182,50 @@ export function FormNota() {
     setBuscaTema('');
   };
 
-  const listo = Boolean(db && en.trim() && es.trim() && !guardando);
+  const listo = Boolean(db && en.trim() && es.trim() && !guardando && !traduciendo);
+  // Escribí solo un idioma: el botón principal traduce el otro (tarea 3.2, decisión 29).
+  const falta =
+    !db || guardando || traduciendo
+      ? null
+      : en.trim() && !es.trim()
+        ? 'es'
+        : !en.trim() && es.trim()
+          ? 'en'
+          : null;
+
+  const aplicar = (s: Significado) => {
+    const reemplazable = (antes: string, previo: string) => !antes.trim() || antes === previo;
+    const ejemplo = s.ejemplos[0]?.en ?? '';
+    setEn(s.en);
+    setEs(s.es);
+    setNivel(s.nivel);
+    setEjemplo((antes) => (reemplazable(antes, deIA.current.ejemplo) ? ejemplo : antes));
+    setComentario((antes) => (reemplazable(antes, deIA.current.comentario) ? s.cuando : antes));
+    deIA.current = { ejemplo, comentario: s.cuando };
+    if (ejemplo || s.cuando) setVerMas(true);
+  };
+
+  const traducir = () => {
+    setTraduciendo(true);
+    setAviso(null);
+    pedirIA(explicar, en.trim() || es.trim())
+      .then(({ significados }) => {
+        const [primero] = significados;
+        if (!primero) {
+          setAviso({ texto: 'No encontré esa palabra. Revisa cómo se escribe.', error: true });
+          return;
+        }
+        aplicar(primero);
+        setOtros(significados);
+      })
+      .catch((e: unknown) =>
+        setAviso({
+          texto: `${e instanceof ErrorIA ? e.message : MENSAJES.red} También puedes escribir la traducción tú.`,
+          error: true,
+        }),
+      )
+      .finally(() => setTraduciendo(false));
+  };
 
   const guardar = async () => {
     if (!db || !listo) return;
@@ -198,6 +248,7 @@ export function FormNota() {
       setEjemplo('');
       setComentario('');
       setElegidos(null);
+      setOtros([]);
       campoEn.current?.focus();
       // Si esto falla, la palabra igual quedó guardada: solo se pierde la sugerencia más fresca.
       Promise.all([indiceDeTemas(db), listarEtiquetas(db)])
@@ -288,11 +339,26 @@ export function FormNota() {
             ref={campoEs}
             value={es}
             onChangeText={setEs}
-            placeholder="carro, mucho gusto…"
+            placeholder="carro… (o déjalo vacío y la IA traduce)"
             autoFocus={Boolean(params.en) && !params.es}
             returnKeyType="done"
-            onSubmitEditing={() => void guardar()}
+            onSubmitEditing={() => (falta ? traducir() : void guardar())}
           />
+          {otros.length > 1 && en.trim() && es.trim() ? (
+            <View style={styles.campo}>
+              <Text style={[texto.etiqueta, { color: c.textoSuave }]}>¿Es otro significado?</Text>
+              <View style={styles.chips}>
+                {otros.map((o, i) => (
+                  <Chip
+                    key={i}
+                    etiqueta={`${o.en} = ${o.es}`}
+                    activo={o.en === en && o.es === es}
+                    onPress={() => aplicar(o)}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : null}
 
           <View style={styles.campo}>
             <Text style={[texto.etiqueta, { color: c.textoSuave }]}>Tema</Text>
@@ -375,16 +441,24 @@ export function FormNota() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: !listo }}
-            disabled={!listo}
-            onPress={() => void guardar()}
+            accessibilityState={{ disabled: !(listo || falta), busy: traduciendo }}
+            disabled={!(listo || falta)}
+            onPress={() => (falta ? traducir() : void guardar())}
             style={({ pressed }) => [
               styles.boton,
-              { backgroundColor: listo ? c.acento : c.pista },
+              { backgroundColor: listo || falta ? c.acento : c.pista },
               pressed && styles.presionado,
             ]}>
-            <Text style={[texto.boton, { color: listo ? c.sobreAcento : c.textoSuave }]}>
-              {id ? 'Guardar cambios' : 'Guardar'}
+            <Text style={[texto.boton, { color: listo || falta ? c.sobreAcento : c.textoSuave }]}>
+              {traduciendo
+                ? 'Traduciendo…'
+                : falta === 'es'
+                  ? 'Traducir al español'
+                  : falta === 'en'
+                    ? 'Traducir al inglés'
+                    : id
+                      ? 'Guardar cambios'
+                      : 'Guardar'}
             </Text>
           </Pressable>
 
