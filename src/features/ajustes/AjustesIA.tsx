@@ -15,13 +15,41 @@ import type { IdProveedor } from '@/ai/tipos';
 import { guardarAjuste } from '@/data/database';
 import { abrirDb } from '@/data/db';
 import { ajustesIA, gastoDelMes } from '@/data/ia';
-import { esGratis, formatoCop } from '@/domain/cost';
+import { consultasPorTope, esGratis, estadoTope, formatoCop, miles } from '@/domain/cost';
 import { borrarClave, guardarClave, leerClave } from '@/services/claves';
 import { Chip } from '@/ui/Chip';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
 
-type Prueba = { estado: 'probando' } | { estado: 'listo'; texto: string; bien: boolean };
+type Prueba =
+  { estado: 'probando' } | { estado: 'listo'; texto: string; detalle?: string; bien: boolean };
+
+// Dónde se saca la clave de cada proveedor que la necesita.
+const CLAVES: Partial<
+  Record<
+    IdProveedor,
+    { etiqueta: string; pista: string; ayuda: string; sitio: string; url: string }
+  >
+> = {
+  gemini: {
+    etiqueta: 'Clave de Gemini',
+    pista: 'Pega aquí tu clave de Google AI Studio',
+    ayuda: 'Se crea gratis en Google AI Studio, en Get API key.',
+    sitio: 'Abrir AI Studio',
+    url: 'https://aistudio.google.com/apikey',
+  },
+  claude: {
+    etiqueta: 'Clave de Claude',
+    pista: 'Pega aquí tu clave (empieza por sk-ant-)',
+    ayuda:
+      'Se crea en la consola de Claude, en API keys. Se paga por uso: primero hay que cargarle saldo.',
+    sitio: 'Abrir la consola',
+    url: 'https://platform.claude.com/settings/keys',
+  },
+};
+
+// "2.000" o "3200,5" → número. NaN si no es un número.
+const aNumero = (valor: string) => Number(valor.replace(/\./g, '').replace(',', '.'));
 
 // Ajustes › Inteligencia artificial: proveedor, clave (cifrada), probar conexión y gasto del mes.
 export function AjustesIA() {
@@ -43,13 +71,13 @@ export function AjustesIA() {
     let vigente = true;
     (async () => {
       const db = await abrirDb();
-      const [ajustes, g, clave] = await Promise.all([
-        ajustesIA(db),
-        gastoDelMes(db, Date.now()),
-        leerClave('gemini'),
-      ]);
+      const [ajustes, g] = await Promise.all([ajustesIA(db), gastoDelMes(db, Date.now())]);
+      const elegido = (Object.keys(PROVEEDORES) as string[]).includes(ajustes.proveedor ?? '')
+        ? (ajustes.proveedor as IdProveedor)
+        : 'gemini';
+      const clave = await leerClave(elegido);
       if (!vigente) return;
-      setId(ajustes.proveedor === 'simulado' ? 'simulado' : 'gemini');
+      setId(elegido);
       setTope(String(ajustes.topeCop));
       setTasa(String(ajustes.tasaCop));
       setGasto(g);
@@ -75,13 +103,13 @@ export function AjustesIA() {
     guardar(async () => guardarAjuste(await abrirDb(), 'ia_proveedor', nuevo));
 
   const guardarLaClave = () => {
-    if (!escrita.trim()) return;
-    guardar(() => guardarClave('gemini', escrita));
+    if (!escrita.trim() || !id) return;
+    guardar(() => guardarClave(id, escrita));
     setEscrita('');
   };
 
   const guardarNumero = (llave: string, valor: string) => {
-    const n = Number(valor.replace(/\./g, '').replace(',', '.'));
+    const n = aNumero(valor);
     if (!Number.isFinite(n) || n < 0) return releer();
     guardar(async () => guardarAjuste(await abrirDb(), llave, String(n)));
   };
@@ -94,6 +122,7 @@ export function AjustesIA() {
         setPrueba({
           estado: 'listo',
           texto: e instanceof ErrorIA ? e.message : MENSAJES.red,
+          detalle: e instanceof ErrorIA ? e.detalle : String(e),
           bien: false,
         }),
       )
@@ -153,6 +182,10 @@ export function AjustesIA() {
   }
 
   const proveedor = PROVEEDORES[id];
+  const datosClave = CLAVES[id];
+  const pago = !esGratis(proveedor.precio);
+  const caben = consultasPorTope(aNumero(tope), aNumero(tasa), proveedor.precio);
+  const estado = gasto ? estadoTope(gasto.cop, aNumero(tope)) : 'libre';
   return (
     <View style={styles.seccion}>
       <Text accessibilityRole="header" style={[texto.encabezado, { color: c.texto }]}>
@@ -174,32 +207,31 @@ export function AjustesIA() {
         ))}
       </View>
 
-      {proveedor.necesitaClave ? (
+      {datosClave ? (
         final ? (
           <View style={styles.fila}>
             <Text style={[texto.cuerpo, styles.flex, { color: c.texto }]}>
               {`Clave guardada, termina en ${final}.`}
             </Text>
-            {boton('Borrar', () => guardar(() => borrarClave('gemini')))}
+            {boton('Borrar', () => guardar(() => borrarClave(id)))}
           </View>
         ) : (
           <>
             {entrada({
-              etiqueta: 'Clave de Gemini',
+              etiqueta: datosClave.etiqueta,
               valor: escrita,
               onCambio: setEscrita,
               onListo: guardarLaClave,
               secreta: true,
-              pista: 'Pega aquí tu clave de Google AI Studio',
+              pista: datosClave.pista,
             })}
             <Text style={[texto.nota, { color: c.textoSuave }]}>
-              Se crea gratis en Google AI Studio, en Get API key. Queda cifrada en tu celular y no
-              se manda a ninguna otra parte.
+              {`${datosClave.ayuda} Queda cifrada en tu celular y solo se usa para hablar con la IA.`}
             </Text>
             <View style={styles.fila}>
               {boton('Guardar clave', guardarLaClave, true)}
-              {boton('Abrir AI Studio', () => {
-                Linking.openURL('https://aistudio.google.com/apikey').catch(() => {});
+              {boton(datosClave.sitio, () => {
+                Linking.openURL(datosClave.url).catch(() => {});
               })}
             </View>
           </>
@@ -215,33 +247,56 @@ export function AjustesIA() {
           {prueba.texto}
         </Text>
       ) : null}
-
-      {gasto ? (
-        <Text style={[texto.cuerpo, { color: c.texto }]}>
-          {esGratis(proveedor.precio)
-            ? `Este mes: ${gasto.llamadas} ${gasto.llamadas === 1 ? 'consulta' : 'consultas'}, ${formatoCop(gasto.cop)} COP. ${proveedor.nombre} no cobra.`
-            : `Este mes: ${formatoCop(gasto.cop)} de ${formatoCop(Number(tope))} COP.`}
+      {prueba?.estado === 'listo' && prueba.detalle ? (
+        <Text selectable style={[texto.nota, { color: c.textoSuave }]}>
+          {`Detalle: ${prueba.detalle}`}
         </Text>
       ) : null}
 
-      <Text style={[texto.etiqueta, { color: c.textoSuave }]}>
-        Tope de gasto al mes (pesos). Al 80 % te aviso; al 100 % la IA de pago se detiene.
-      </Text>
-      {entrada({
-        etiqueta: 'Tope de gasto al mes en pesos',
-        valor: tope,
-        onCambio: setTope,
-        onListo: () => guardarNumero('ia_tope_cop', tope),
-        numerica: true,
-      })}
-      <Text style={[texto.etiqueta, { color: c.textoSuave }]}>Pesos por dólar</Text>
-      {entrada({
-        etiqueta: 'Pesos colombianos por dólar',
-        valor: tasa,
-        onCambio: setTasa,
-        onListo: () => guardarNumero('ia_tasa_cop', tasa),
-        numerica: true,
-      })}
+      {gasto ? (
+        <Text style={[texto.cuerpo, { color: c.texto }]}>
+          {pago
+            ? `Este mes: ${formatoCop(gasto.cop)} de ${formatoCop(aNumero(tope))} COP.`
+            : `Este mes: ${gasto.llamadas} ${gasto.llamadas === 1 ? 'consulta' : 'consultas'}, ${formatoCop(gasto.cop)} COP. ${proveedor.nombre} no cobra.`}
+        </Text>
+      ) : null}
+      {pago && estado !== 'libre' ? (
+        <Text style={[texto.cuerpoFuerte, { color: estado === 'aviso' ? c.dificil : c.otraVez }]}>
+          {estado === 'aviso'
+            ? 'Ya usaste más del 80 % de tu tope de este mes.'
+            : 'Llegaste al tope: la IA de pago queda detenida hasta el 1 del mes que viene o hasta que subas el tope.'}
+        </Text>
+      ) : null}
+
+      {pago ? (
+        <>
+          <Text style={[texto.etiqueta, { color: c.textoSuave }]}>
+            Tope de gasto al mes (pesos)
+          </Text>
+          {entrada({
+            etiqueta: 'Tope de gasto al mes en pesos',
+            valor: tope,
+            onCambio: setTope,
+            onListo: () => guardarNumero('ia_tope_cop', tope),
+            numerica: true,
+          })}
+          <Text style={[texto.nota, { color: c.textoSuave }]}>
+            {`${Number.isFinite(caben) ? `Con este tope alcanzan unas ${miles(caben)} consultas al mes. ` : ''}Al 80 % te aviso; al 100 % la IA de pago se detiene.`}
+          </Text>
+          <Text style={[texto.etiqueta, { color: c.textoSuave }]}>Pesos por dólar</Text>
+          {entrada({
+            etiqueta: 'Pesos colombianos por dólar',
+            valor: tasa,
+            onCambio: setTasa,
+            onListo: () => guardarNumero('ia_tasa_cop', tasa),
+            numerica: true,
+          })}
+          <Text style={[texto.nota, { color: c.textoSuave }]}>
+            La IA cobra en dólares. Con este número la app pasa el gasto a pesos. Cámbialo si el
+            dólar sube o baja mucho.
+          </Text>
+        </>
+      ) : null}
       {fallo ? (
         <Text style={[texto.nota, { color: c.otraVez }]}>No se pudo guardar el cambio.</Text>
       ) : null}

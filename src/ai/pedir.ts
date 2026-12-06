@@ -62,7 +62,7 @@ export async function pedir<E, S>(
       db,
       {
         proveedor: proveedor.id,
-        modelo: proveedor.modelo,
+        modelo: r.modelo ?? proveedor.modelo,
         funcion: funcion.id,
         uso: r.uso,
         usd,

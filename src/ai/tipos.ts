@@ -2,7 +2,7 @@ import type { z } from 'zod';
 
 import type { Precio, Uso } from '../domain/cost';
 
-export type IdProveedor = 'gemini' | 'simulado';
+export type IdProveedor = 'gemini' | 'claude' | 'simulado';
 
 // Lo que se le manda a un proveedor: las instrucciones fijas, el texto armado y, si hay, una foto.
 export type Pedido = {
@@ -13,7 +13,8 @@ export type Pedido = {
   simulada: unknown;
 };
 
-export type Respuesta = { texto: string; uso: Uso };
+// modelo: solo si respondió uno distinto al de siempre (el de respaldo cuando el principal falla).
+export type Respuesta = { texto: string; uso: Uso; modelo?: string };
 
 // Cada proveedor (Gemini, Claude, el simulado) es un objeto con esta forma.
 // Agregar otro es un archivo nuevo que cumpla esto, y nada más.
@@ -41,10 +42,23 @@ export type FuncionIA<E, S> = {
 };
 
 export type MotivoError =
-  'sin-clave' | 'clave' | 'limite' | 'tope' | 'sin-internet' | 'respuesta' | 'red';
+  | 'sin-clave'
+  | 'clave'
+  | 'saldo'
+  | 'limite'
+  | 'ocupado'
+  | 'tope'
+  | 'sin-internet'
+  | 'respuesta'
+  | 'red';
 
 export class ErrorIA extends Error {
-  constructor(readonly motivo: MotivoError) {
+  // detalle: lo que respondió el servidor ("404 NOT_FOUND: …"). Solo se muestra pequeño en
+  // Ajustes › Probar conexión, para poder averiguar qué pasó.
+  constructor(
+    readonly motivo: MotivoError,
+    readonly detalle?: string,
+  ) {
     super(MENSAJES[motivo]);
   }
 }
@@ -53,7 +67,9 @@ export class ErrorIA extends Error {
 export const MENSAJES: Record<MotivoError, string> = {
   'sin-clave': 'Configura tu clave en Ajustes para activar esto.',
   clave: 'La clave no funciona. Revísala en Ajustes.',
+  saldo: 'Tu cuenta de la IA no tiene saldo. Recárgala en la página del proveedor.',
   limite: 'Llegaste al límite gratuito de hoy. Mañana vuelve a funcionar.',
+  ocupado: 'La IA está muy ocupada en este momento. Intenta en un minuto.',
   tope: 'Llegaste al tope de gasto de este mes. Puedes subirlo en Ajustes.',
   'sin-internet': 'Sin internet no hay IA. Lo demás de la app sigue funcionando.',
   respuesta: 'La IA respondió algo que no se entiende. Intenta otra vez.',

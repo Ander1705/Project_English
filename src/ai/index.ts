@@ -4,6 +4,7 @@ import { abrirDb } from '@/data/db';
 import { ajustesIA } from '@/data/ia';
 import { leerClave } from '@/services/claves';
 
+import { claude } from './claude';
 import { gemini } from './gemini';
 import { pedir } from './pedir';
 import { simulado } from './simulado';
@@ -11,7 +12,7 @@ import type { AIProvider, FuncionIA, IdProveedor, Pedido } from './tipos';
 
 export { ErrorIA, MENSAJES } from './tipos';
 
-export const PROVEEDORES: Record<IdProveedor, AIProvider> = { gemini, simulado };
+export const PROVEEDORES: Record<IdProveedor, AIProvider> = { gemini, claude, simulado };
 
 export async function proveedorActual(): Promise<AIProvider> {
   const { proveedor } = await ajustesIA(await abrirDb());

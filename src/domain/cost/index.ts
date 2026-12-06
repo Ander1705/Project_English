@@ -22,13 +22,24 @@ export function estadoTope(gastadoCop: number, topeCop: number): EstadoTope {
   return gastadoCop >= topeCop * 0.8 ? 'aviso' : 'libre';
 }
 
-// "$1.234" al estilo colombiano: punto de miles, sin decimales.
-export function formatoCop(valor: number): string {
+// Una consulta normal de la app: unos 800 tokens de ida y 400 de vuelta (contando lo que piensa).
+export const USO_TIPICO: Uso = { entrada: 800, salida: 400 };
+
+// Cuántas consultas normales caben en el tope del mes. Sirve para entender qué compran los pesos.
+export function consultasPorTope(topeCop: number, tasaCop: number, precio: Precio): number {
+  const copPorConsulta = costoUsd(USO_TIPICO, precio) * tasaCop;
+  return copPorConsulta > 0 ? Math.floor(topeCop / copPorConsulta) : Infinity;
+}
+
+// "1.234" al estilo colombiano: punto de miles, sin decimales.
+export function miles(valor: number): string {
   const entero = String(Math.round(valor));
   let conPuntos = '';
   for (let i = 0; i < entero.length; i += 1) {
     if (i > 0 && (entero.length - i) % 3 === 0) conPuntos += '.';
     conPuntos += entero[i];
   }
-  return `$${conPuntos}`;
+  return conPuntos;
 }
+
+export const formatoCop = (valor: number) => `$${miles(valor)}`;

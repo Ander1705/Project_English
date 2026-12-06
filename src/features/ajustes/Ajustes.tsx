@@ -9,13 +9,14 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { necesitaInternet, paisDeVoz, type Voz } from '@/services/voces';
 import { callar, elegirVoz, hablar, vocesEnIngles, vozActual } from '@/services/voz';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { escalaPresion, espacio, radios, tamanos, texto, tiempos } from '@/ui/tokens';
 
 import { AjustesIA } from './AjustesIA';
 
@@ -43,6 +44,8 @@ export function Ajustes() {
   const [elegida, setElegida] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
   const [busquedas, setBusquedas] = useState(0);
+  // La lista de voces se ve plegada: solo la elegida, hasta que se toca para cambiarla.
+  const [abierta, setAbierta] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -111,36 +114,69 @@ export function Ajustes() {
       </View>
     );
   } else {
+    const nombradas = nombrar(voces);
+    const actual = nombradas.find((v) => v.voz.identifier === elegida);
+    const linea = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.separador };
     lista = (
       <View style={[styles.grupo, { backgroundColor: c.superficie, borderColor: c.borde }]}>
-        {nombrar(voces).map(({ voz, nombre, detalle }, i) => {
-          const activa = voz.identifier === elegida;
-          return (
-            <Pressable
-              key={voz.identifier}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: activa }}
-              accessibilityHint="La escuchas y queda elegida para tus fichas"
-              onPress={() => probar(voz.identifier)}
-              style={({ pressed }) => [
-                styles.fila,
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.separador },
-                pressed && { backgroundColor: c.acentoSuave },
-              ]}>
-              <View style={styles.textos}>
-                <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>{nombre}</Text>
-                <Text style={[texto.nota, { color: c.textoSuave }]}>{detalle}</Text>
-              </View>
-              {activa ? (
-                <SymbolView
-                  name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                  tintColor={c.acento}
-                  size={24}
-                />
-              ) : null}
-            </Pressable>
-          );
-        })}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: abierta }}
+          accessibilityHint={abierta ? 'Oculta las demás voces' : 'Muestra todas las voces'}
+          onPress={() => setAbierta((a) => !a)}
+          style={({ pressed }) => [styles.fila, pressed && { backgroundColor: c.acentoSuave }]}>
+          <View style={styles.textos}>
+            <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>
+              {actual?.nombre ?? 'La voz normal del celular'}
+            </Text>
+            <Text style={[texto.nota, { color: c.textoSuave }]}>
+              {abierta
+                ? 'Toca una para escucharla y elegirla'
+                : `${voces.length} voces para elegir`}
+            </Text>
+          </View>
+          <SymbolView
+            name={
+              abierta
+                ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' }
+                : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }
+            }
+            tintColor={c.textoSuave}
+            size={24}
+          />
+        </Pressable>
+        {abierta ? (
+          <Animated.View entering={FadeIn.duration(tiempos.rapido)}>
+            {nombradas.map(({ voz, nombre, detalle }) => {
+              const activa = voz.identifier === elegida;
+              return (
+                <Pressable
+                  key={voz.identifier}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: activa }}
+                  accessibilityHint="La escuchas y queda elegida para tus fichas"
+                  onPress={() => probar(voz.identifier)}
+                  style={({ pressed }) => [
+                    styles.fila,
+                    linea,
+                    pressed && { backgroundColor: c.acentoSuave },
+                  ]}>
+                  <View style={styles.textos}>
+                    <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>{nombre}</Text>
+                    <Text style={[texto.nota, { color: c.textoSuave }]}>{detalle}</Text>
+                  </View>
+                  {activa ? (
+                    <SymbolView
+                      name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                      tintColor={c.acento}
+                      size={24}
+                    />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </Animated.View>
+        ) : null}
       </View>
     );
   }
@@ -153,7 +189,7 @@ export function Ajustes() {
           Voz en inglés
         </Text>
         <Text style={[texto.cuerpo, { color: c.textoSuave }]}>
-          Toca una voz para escucharla. La que tiene la marca es la que leen tus fichas.
+          La voz que lee tus fichas. Tócala para ver las demás y escuchar cada una.
         </Text>
         {lista}
         {fallo && voces ? (
