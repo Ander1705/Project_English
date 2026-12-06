@@ -33,7 +33,7 @@ const DIRECCIONES: Record<Direccion, { texto: string; siguiente: Direccion }> = 
 // no se repita al tocar otra vez el mismo chip.
 type Filtro = 'todas' | 'palabras' | 'frases' | 'dificiles' | 'errores' | `tema:${string}`;
 
-// Mis errores: lo que respondí "Otra vez" en las últimas dos semanas.
+// Mis errores: lo que respondí "Otra vez" o la IA me corrigió en las últimas dos semanas.
 const DIAS_ERRORES = 14;
 
 function aConsulta(f: Filtro): FiltroNotas {
@@ -167,7 +167,7 @@ export function SoloFichas() {
           {filtro === 'dificiles'
             ? 'Todavía no tienes palabras difíciles. Una palabra se vuelve difícil cuando se te olvida dos veces.'
             : filtro === 'errores'
-              ? 'No fallaste ninguna en las últimas dos semanas. Aquí aparecen las que respondes "Otra vez".'
+              ? 'No fallaste ninguna en las últimas dos semanas. Aquí aparecen las que respondes "Otra vez" y las oraciones que te corrige la IA.'
               : 'No hay palabras aquí todavía.'}
         </Text>
       </View>

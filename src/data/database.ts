@@ -104,6 +104,17 @@ CREATE TABLE ai_cache (
   value TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );`,
+  // 3: Mis errores. Las oraciones que me corrigió la IA, ligadas a la palabra.
+  `CREATE TABLE mistakes (
+  id INTEGER PRIMARY KEY,
+  note_id TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  written TEXT NOT NULL,
+  corrected TEXT NOT NULL,
+  explanation TEXT NOT NULL
+);
+CREATE INDEX idx_mistakes_note ON mistakes (note_id);
+CREATE INDEX idx_mistakes_time ON mistakes (created_at);`,
 ];
 
 export async function migrate(db: Db): Promise<void> {

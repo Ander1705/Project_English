@@ -78,6 +78,19 @@ test('Gemini: si el modelo principal está saturado, responde el de respaldo', a
   });
 });
 
+test('Gemini: si el primer modelo llegó a su límite gratuito, responde el segundo', async () => {
+  servidor(
+    { estado: 429, cuerpo: { error: { message: 'quota', status: 'RESOURCE_EXHAUSTED' } } },
+    { estado: 200, cuerpo: { candidates: [{ content: { parts: [{ text: '{}' }] } }] } },
+  );
+  expect((await gemini.generar(pedido, 'clave')).modelo).toBe('gemini-3.5-flash-lite');
+  servidor(
+    { estado: 429, cuerpo: { error: { message: 'quota', status: 'RESOURCE_EXHAUSTED' } } },
+    { estado: 429, cuerpo: { error: { message: 'quota', status: 'RESOURCE_EXHAUSTED' } } },
+  );
+  expect((await motivo(gemini.generar(pedido, 'clave')))?.[0]).toBe('limite');
+});
+
 test('Gemini: los errores llevan el detalle del servidor', async () => {
   servidor({
     estado: 400,

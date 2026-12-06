@@ -19,6 +19,7 @@ import { ErrorIA, MENSAJES, pedirIA } from '@/ai';
 import { explicar, type Significado } from '@/ai/prompts/explicar';
 import type { Db } from '@/data/database';
 import { abrirDb } from '@/data/db';
+import { erroresDeNota, type ErrorCorregido } from '@/data/errores';
 import { listarEtiquetas } from '@/data/fichas';
 import {
   agregarNota,
@@ -93,6 +94,7 @@ export function FormNota() {
   const [indice, setIndice] = useState<IndiceTemas>(() => crearIndice([]));
   const [temasGuardados, setTemasGuardados] = useState<string[]>([]);
   const [detalle, setDetalle] = useState<DetalleNota | null>(null);
+  const [errores, setErrores] = useState<ErrorCorregido[]>([]);
 
   const [en, setEn] = useState(params.en ?? '');
   const [es, setEs] = useState(params.es ?? '');
@@ -119,12 +121,14 @@ export function FormNota() {
     let vigente = true;
     (async () => {
       const abierta = await abrirDb();
-      const [ind, temas, nota] = await Promise.all([
+      const [ind, temas, nota, corregidos] = await Promise.all([
         indiceDeTemas(abierta),
         listarEtiquetas(abierta),
         id ? detalleNota(abierta, id) : Promise.resolve(null),
+        id ? erroresDeNota(abierta, id) : Promise.resolve([]),
       ]);
       if (!vigente) return;
+      setErrores(corregidos);
       setIndice(ind);
       setTemasGuardados(temas.map((t) => t.name));
       if (nota) {
@@ -478,6 +482,25 @@ export function FormNota() {
             </View>
           ) : null}
 
+          {errores.length > 0 ? (
+            <View style={[styles.datos, { backgroundColor: c.superficie, borderColor: c.borde }]}>
+              <Text accessibilityRole="header" style={[texto.cuerpoFuerte, { color: c.texto }]}>
+                Oraciones que te corrigió la IA
+              </Text>
+              {errores.map((e) => (
+                <View key={e.id} style={styles.error}>
+                  <Text
+                    accessibilityLabel={`Escribiste: ${e.written}`}
+                    style={[texto.nota, styles.tachado, { color: c.textoSuave }]}>
+                    {e.written}
+                  </Text>
+                  <Text style={[texto.cuerpoFuerte, { color: c.facil }]}>{e.corrected}</Text>
+                  <Text style={[texto.nota, { color: c.texto }]}>{e.explanation}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
           {id ? (
             <Pressable accessibilityRole="button" onPress={borrar} style={styles.enlace}>
               <Text style={[texto.etiqueta, { color: c.otraVez }]}>Borrar esta palabra</Text>
@@ -510,5 +533,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   datos: { borderRadius: radios.tarjeta, borderWidth: 1, padding: espacio[4], gap: espacio[1] },
+  error: { gap: espacio[1], paddingTop: espacio[2] },
+  tachado: { textDecorationLine: 'line-through' },
   presionado: { transform: [{ scale: escalaPresion }] },
 });

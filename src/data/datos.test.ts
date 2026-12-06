@@ -2,6 +2,7 @@
 import { DIA, MINUTO } from '../domain/tiempo';
 import { MIGRATIONS, migrate, transaccionesEnFila, type Db } from './database';
 import { crearDbPrueba } from './dbPrueba';
+import { erroresDeNota, guardarError } from './errores';
 import { guardarRepaso, listarEtiquetas, listarNotas, sesionDeHoy } from './fichas';
 import { MAZO_A1, VERSION_MAZO_A1 } from './mazoA1';
 import { idDelMazo, sembrarMazo, type TemaMazo } from './semilla';
@@ -103,6 +104,30 @@ test('Mis errores: las que respondí Otra vez desde una fecha', async () => {
     (await listarNotas(db, { erroresDesde: desde })).map((n) => n.en);
   expect(await en(ahora - 14 * DIA)).toEqual(['bread']);
   expect(await en(ahora - 30 * DIA)).toEqual(['door', 'bread']);
+});
+
+test('Mis errores también trae las palabras con una oración corregida por la IA', async () => {
+  const db = await dbSembrada();
+  const kitchen = idDelMazo('kitchen');
+  const corregida = {
+    noteId: kitchen,
+    escrita: 'The kitchen are big.',
+    corregida: 'The kitchen is big.',
+    explicacion: 'Con una sola cocina se usa "is".',
+  };
+  await guardarError(db, corregida, ahora - 20 * DIA);
+  await guardarError(db, { ...corregida, escrita: 'I cook in kitchen.' }, ahora);
+  expect((await listarNotas(db, { erroresDesde: ahora - 14 * DIA })).map((n) => n.en)).toEqual([
+    'kitchen',
+  ]);
+  // La más nueva primero.
+  expect((await erroresDeNota(db, kitchen)).map((e) => e.written)).toEqual([
+    'I cook in kitchen.',
+    'The kitchen are big.',
+  ]);
+  // Si borro la palabra, se van sus errores.
+  await db.runAsync('DELETE FROM notes WHERE id = ?', [kitchen]);
+  expect(await contar(db, 'mistakes')).toBe(0);
 });
 
 test('listarNotas separa palabras sueltas de frases', async () => {

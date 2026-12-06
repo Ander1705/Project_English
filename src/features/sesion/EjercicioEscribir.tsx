@@ -2,6 +2,10 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ErrorIA, MENSAJES, pedirIA } from '@/ai';
+import { corregir, type Correccion } from '@/ai/prompts/corregir';
+import { abrirDb } from '@/data/db';
+import { guardarError } from '@/data/errores';
 import type { FichaSesion } from '@/data/fichas';
 import type { Hueco } from '@/domain/ladder';
 import {
@@ -40,12 +44,51 @@ const CABECERA: Record<EjercicioEscrito['tipo'], string> = {
 export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalificar }: Props) {
   const { c } = useTema();
   const [escrito, setEscrito] = useState('');
-  // null = todavía no he comprobado. En "crear" no hay revisión automática: me califico yo.
+  // null = todavía no he comprobado. En "crear" la revisa la IA (si está configurada) y me califico yo.
   const [revision, setRevision] = useState<Revision | 'propia' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [revisando, setRevisando] = useState(false);
+  const [correccion, setCorreccion] = useState<Correccion | null>(null);
+  // Por qué la IA no pudo revisarla (sin clave, sin internet…): igual me califico yo.
+  const [sinIA, setSinIA] = useState<string | null>(null);
 
   const correcta = ejercicio.tipo === 'completar' ? ejercicio.hueco.respuesta : ficha.en;
-  const listo = escrito.trim().length > 0;
+  const listo = escrito.trim().length > 0 && !revisando;
+
+  // La IA corrige mi oración; si estaba mal, el error queda en Mis errores.
+  const revisarConIA = () => {
+    setRevisando(true);
+    pedirIA(corregir, { en: ficha.en, es: ficha.es, oracion: escrito })
+      .then((r) => {
+        setCorreccion(r);
+        void Haptics.notificationAsync(
+          r.bien
+            ? Haptics.NotificationFeedbackType.Success
+            : Haptics.NotificationFeedbackType.Warning,
+        );
+        if (r.bien) return;
+        // Si no se guarda, la corrección igual se ve: solo falta en Mis errores.
+        abrirDb()
+          .then((db) =>
+            guardarError(
+              db,
+              {
+                noteId: ficha.note_id,
+                escrita: escrito.trim(),
+                corregida: r.corregida,
+                explicacion: r.explicacion,
+              },
+              Date.now(),
+            ),
+          )
+          .catch(() => {});
+      })
+      .catch((e: unknown) => setSinIA(e instanceof ErrorIA ? e.message : MENSAJES.red))
+      .finally(() => {
+        setRevisando(false);
+        setRevision('propia');
+      });
+  };
 
   const comprobar = () => {
     if (!listo || revision) return;
@@ -56,7 +99,7 @@ export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalifica
         return;
       }
       setAviso(null);
-      setRevision('propia');
+      revisarConIA();
       return;
     }
     const r = revisarRespuesta(escrito, correcta);
@@ -68,7 +111,12 @@ export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalifica
     );
   };
 
-  const color = { bien: c.facil, casi: c.dificil, mal: c.otraVez, propia: c.texto };
+  const color = {
+    bien: c.facil,
+    casi: c.dificil,
+    mal: c.otraVez,
+    propia: correccion ? (correccion.bien ? c.facil : c.dificil) : c.texto,
+  };
   const resultado =
     revision === 'bien'
       ? '¡Correcto!'
@@ -76,11 +124,24 @@ export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalifica
         ? `Casi. Se escribe: ${correcta}`
         : revision === 'mal'
           ? `La respuesta era: ${correcta}`
-          : revision === 'propia'
-            ? ficha.example
-              ? `Compárala con este ejemplo: ${ficha.example} ¿Qué tal te salió?`
-              : '¿Qué tal te salió?'
-            : null;
+          : correccion?.bien
+            ? '¡Tu oración está bien!'
+            : correccion
+              ? `Así queda mejor: ${correccion.corregida}`
+              : ficha.example
+                ? `Compárala con este ejemplo: ${ficha.example} ¿Qué tal te salió?`
+                : '¿Qué tal te salió?';
+  // La que suena al tocar 🔊: la corregida si la IA la arregló.
+  const paraEscuchar =
+    ejercicio.tipo === 'crear' ? (correccion?.corregida ?? escrito) : (ficha.example ?? ficha.en);
+  const sugerida =
+    revision === 'propia'
+      ? correccion
+        ? CALIFICACION_SUGERIDA[correccion.bien ? 'bien' : 'casi']
+        : undefined
+      : revision
+        ? CALIFICACION_SUGERIDA[revision]
+        : undefined;
 
   return (
     <View style={styles.columna}>
@@ -118,7 +179,7 @@ export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalifica
           setEscrito(t);
           setAviso(null);
         }}
-        editable={!revision}
+        editable={!revision && !revisando}
         autoFocus
         placeholder={ejercicio.tipo === 'crear' ? 'Mi oración en inglés…' : 'En inglés…'}
         placeholderTextColor={c.textoSuave}
@@ -147,17 +208,21 @@ export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalifica
               style={[texto.cuerpoFuerte, styles.flex, { color: color[revision] }]}>
               {resultado}
             </Text>
-            <BotonEscuchar
-              onPress={() =>
-                void hablar(ejercicio.tipo === 'crear' ? escrito : (ficha.example ?? ficha.en))
-              }
-            />
+            <BotonEscuchar onPress={() => void hablar(paraEscuchar)} />
           </View>
-          <Calificar
-            sugerida={revision === 'propia' ? undefined : CALIFICACION_SUGERIDA[revision]}
-            onElegir={onCalificar}
-            deshabilitado={ocupado}
-          />
+          {correccion ? (
+            <Text style={[texto.cuerpo, { width: ancho, color: c.texto }]}>
+              {correccion.bien
+                ? correccion.explicacion
+                : `${correccion.explicacion} Quedó en Mis errores para repasarla.`}
+            </Text>
+          ) : null}
+          {sinIA ? (
+            <Text style={[texto.nota, { width: ancho, color: c.textoSuave }]}>
+              {`La IA no la revisó: ${sinIA}`}
+            </Text>
+          ) : null}
+          <Calificar sugerida={sugerida} onElegir={onCalificar} deshabilitado={ocupado} />
         </>
       ) : (
         <Pressable
@@ -171,7 +236,7 @@ export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalifica
             pressed && styles.presionado,
           ]}>
           <Text style={[texto.boton, { color: listo ? c.sobreAcento : c.textoSuave }]}>
-            Comprobar
+            {revisando ? 'La IA está revisando…' : 'Comprobar'}
           </Text>
         </Pressable>
       )}

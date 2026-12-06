@@ -68,7 +68,7 @@ export const MENSAJES: Record<MotivoError, string> = {
   'sin-clave': 'Configura tu clave en Ajustes para activar esto.',
   clave: 'La clave no funciona. Revísala en Ajustes.',
   saldo: 'Tu cuenta de la IA no tiene saldo. Recárgala en la página del proveedor.',
-  limite: 'Llegaste al límite gratuito de hoy. Mañana vuelve a funcionar.',
+  limite: 'Llegaste al límite gratuito. Espera un minuto; si sigue igual, mañana se renueva.',
   ocupado: 'La IA está muy ocupada en este momento. Intenta en un minuto.',
   tope: 'Llegaste al tope de gasto de este mes. Puedes subirlo en Ajustes.',
   'sin-internet': 'Sin internet no hay IA. Lo demás de la app sigue funcionando.',

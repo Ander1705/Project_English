@@ -58,7 +58,11 @@ export const gemini: AIProvider = {
       }
       const { message = '', status = '' } = r.cuerpo.error ?? {};
       const detalle = `${modelo}: ${r.estado} ${status} ${message}`.trim();
-      if (r.estado === 429) throw new ErrorIA('limite', detalle);
+      // El límite gratuito es aparte para cada modelo: si uno se agotó, el otro puede responder.
+      if (r.estado === 429) {
+        error = new ErrorIA('limite', detalle);
+        continue;
+      }
       if (r.estado === 401 || r.estado === 403 || /api key/i.test(message)) {
         throw new ErrorIA('clave', detalle);
       }
