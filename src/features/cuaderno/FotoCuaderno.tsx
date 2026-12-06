@@ -13,16 +13,31 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorIA, MENSAJES, pedirIA } from '@/ai';
-import { leerFoto } from '@/ai/prompts/leerFoto';
+import { escritoDistinto, leerFoto, revisarLectura, type Lectura } from '@/ai/prompts/leerFoto';
 import { abrirDb } from '@/data/db';
 import { agregarNota, buscarRepetida, indiceDeTemas } from '@/data/notas';
 import { sugerirTemas } from '@/domain/temas';
 import { conseguirFoto, type Foto } from '@/services/foto';
+import { Chip } from '@/ui/Chip';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
 
-type Leida = { en: string; es: string; ejemplo: string; repetida: boolean; marcada: boolean };
+type Opcion = Lectura & { repetida: boolean };
+
+type Leida = {
+  // Lo que pudo haber escrito, lo más probable primero.
+  opciones: Opcion[];
+  elegida: number;
+  ejemplo: string;
+  // Lo que dice la hoja tal cual.
+  escrito: string;
+  // La IA no está segura o corrigió lo que escribí: no se guarda hasta que yo diga cuál es.
+  duda: boolean;
+  marcada: boolean;
+};
+
+const actual = (p: Leida) => p.opciones[p.elegida]!;
 
 type Estado =
   | { fase: 'inicio'; aviso?: string }
@@ -46,17 +61,23 @@ export function FotoCuaderno() {
   const leer = async (f: Foto) => {
     setEstado({ fase: 'leyendo' });
     try {
-      const { palabras } = await pedirIA(leerFoto, undefined, {
+      const leidas = await pedirIA(leerFoto, undefined, {
         base64: f.base64,
         tipo: 'image/jpeg',
       });
       const db = await abrirDb();
       const lista: Leida[] = [];
-      for (const p of palabras) {
+      for (const p of leidas.palabras) {
+        const { duda, ...lectura } = revisarLectura(p);
         // La IA a veces repite una palabra que aparece dos veces en la hoja.
-        if (lista.some((l) => l.en.toLowerCase() === p.en.toLowerCase())) continue;
-        const repetida = (await buscarRepetida(db, p.en)) !== null;
-        lista.push({ ...p, repetida, marcada: !repetida });
+        const en = lectura.opciones[0]!.en.toLowerCase();
+        if (lista.some((l) => l.opciones[0]!.en.toLowerCase() === en)) continue;
+        const opciones: Opcion[] = [];
+        for (const o of lectura.opciones) {
+          opciones.push({ ...o, repetida: (await buscarRepetida(db, o.en)) !== null });
+        }
+        const marcada = !duda && !opciones[0]!.repetida;
+        lista.push({ opciones, elegida: 0, ejemplo: p.ejemplo, escrito: p.escrito, duda, marcada });
       }
       setEstado({ fase: 'lista', palabras: lista });
     } catch (e) {
@@ -78,15 +99,21 @@ export function FotoCuaderno() {
     void leer(f);
   };
 
-  const alternar = (i: number) =>
+  const cambiarPalabra = (i: number, cambio: (p: Leida) => Leida) =>
     setEstado((e) =>
       e.fase === 'lista'
-        ? {
-            ...e,
-            palabras: e.palabras.map((p, j) => (j === i ? { ...p, marcada: !p.marcada } : p)),
-          }
+        ? { ...e, palabras: e.palabras.map((p, j) => (j === i ? cambio(p) : p)) }
         : e,
     );
+  const alternar = (i: number) => cambiarPalabra(i, (p) => ({ ...p, marcada: !p.marcada }));
+  // Respondo "¿quisiste decir…?": con una opción queda marcada (si no la tengo ya); con Ninguna, no.
+  const responder = (i: number, k: number | null) =>
+    cambiarPalabra(i, (p) => ({
+      ...p,
+      duda: false,
+      elegida: k ?? p.elegida,
+      marcada: k !== null && !p.opciones[k]!.repetida,
+    }));
 
   const guardar = async (palabras: Leida[]) => {
     const elegidas = palabras.filter((p) => p.marcada);
@@ -96,13 +123,15 @@ export function FotoCuaderno() {
       const db = await abrirDb();
       const indice = await indiceDeTemas(db);
       for (const p of elegidas) {
-        const s = sugerirTemas(p.en, p.es, indice);
+        const { en, es } = actual(p);
+        const s = sugerirTemas(en, es, indice);
         await agregarNota(
           db,
           {
-            en: p.en,
-            es: p.es,
-            example: p.ejemplo || null,
+            en,
+            es,
+            // El ejemplo de la hoja va con la primera lectura; si elegí otra palabra, no le sirve.
+            example: (p.elegida === 0 && p.ejemplo) || null,
             comment: null,
             level: 'A1',
             temas: [...s.vocabulario.slice(0, 1), ...s.gramatica],
@@ -196,6 +225,7 @@ export function FotoCuaderno() {
   } else {
     const { palabras } = estado;
     const marcadas = palabras.filter((p) => p.marcada).length;
+    const pendientes = palabras.filter((p) => p.duda).length;
     cuerpo =
       palabras.length === 0 ? (
         <>
@@ -209,36 +239,84 @@ export function FotoCuaderno() {
           <Text style={[texto.cuerpo, { color: c.texto }]}>
             Revisa lo que leí. Toca una palabra para quitarla o volver a marcarla.
           </Text>
-          {palabras.map((p, i) => (
-            <Animated.View key={`${p.en}-${i}`} entering={entrada(i)}>
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: p.marcada }}
-                onPress={() => alternar(i)}
-                style={({ pressed }) => [
+          {pendientes > 0 ? (
+            <Text style={[texto.nota, { color: c.dificil }]}>
+              {pendientes === 1
+                ? 'Una palabra no la leí bien: dime cuál es para guardarla.'
+                : `${pendientes} palabras no las leí bien: dime cuáles son para guardarlas.`}
+            </Text>
+          ) : null}
+          {palabras.map((p, i) => {
+            const { en, es, repetida } = actual(p);
+            const corregida = escritoDistinto(p.escrito, en);
+            return (
+              <Animated.View
+                key={`${p.opciones[0]!.en}-${i}`}
+                entering={entrada(i)}
+                style={[
                   styles.tarjeta,
                   {
                     backgroundColor: p.marcada ? c.acentoSuave : c.superficie,
-                    borderColor: p.marcada ? c.acento : c.borde,
+                    borderColor: p.marcada ? c.acento : p.duda ? c.dificil : c.borde,
                   },
-                  pressed && styles.presionado,
                 ]}>
-                <View style={styles.fila}>
-                  <Text style={[texto.cuerpoFuerte, styles.flex, { color: c.texto }]}>{p.en}</Text>
-                  <Text style={[texto.etiqueta, { color: p.marcada ? c.acento : c.textoSuave }]}>
-                    {p.marcada ? '✓ Guardar' : 'No guardar'}
-                  </Text>
-                </View>
-                <Text style={[texto.cuerpo, { color: c.texto }]}>{p.es}</Text>
-                {p.ejemplo ? (
-                  <Text style={[texto.ejemplo, { color: c.textoSuave }]}>{p.ejemplo}</Text>
-                ) : null}
-                {p.repetida ? (
-                  <Text style={[texto.nota, { color: c.dificil }]}>Ya está en tu cuaderno.</Text>
-                ) : null}
-              </Pressable>
-            </Animated.View>
-          ))}
+                {p.duda ? (
+                  <>
+                    <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>{p.escrito || en}</Text>
+                    <Text style={[texto.nota, { color: c.textoSuave }]}>
+                      {corregida ? 'Así lo leí en tu cuaderno.' : 'No se lee bien.'} ¿Quisiste
+                      decir…?
+                    </Text>
+                    <View style={styles.chips}>
+                      {p.opciones.map((o, k) => (
+                        <Chip
+                          key={o.en}
+                          etiqueta={`${o.en} (${o.es})`}
+                          activo={false}
+                          onPress={() => responder(i, k)}
+                        />
+                      ))}
+                      <Chip
+                        etiqueta="Ninguna, no la guardes"
+                        activo={false}
+                        onPress={() => responder(i, null)}
+                      />
+                    </View>
+                  </>
+                ) : (
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: p.marcada }}
+                    onPress={() => alternar(i)}
+                    style={({ pressed }) => [styles.toque, pressed && styles.presionado]}>
+                    <View style={styles.fila}>
+                      <Text style={[texto.cuerpoFuerte, styles.flex, { color: c.texto }]}>
+                        {en}
+                      </Text>
+                      <Text
+                        style={[texto.etiqueta, { color: p.marcada ? c.acento : c.textoSuave }]}>
+                        {p.marcada ? '✓ Guardar' : 'No guardar'}
+                      </Text>
+                    </View>
+                    <Text style={[texto.cuerpo, { color: c.texto }]}>{es}</Text>
+                    {corregida ? (
+                      <Text style={[texto.nota, { color: c.textoSuave }]}>
+                        {`En tu cuaderno decía "${p.escrito}".`}
+                      </Text>
+                    ) : null}
+                    {p.elegida === 0 && p.ejemplo ? (
+                      <Text style={[texto.ejemplo, { color: c.textoSuave }]}>{p.ejemplo}</Text>
+                    ) : null}
+                    {repetida ? (
+                      <Text style={[texto.nota, { color: c.dificil }]}>
+                        Ya está en tu cuaderno.
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                )}
+              </Animated.View>
+            );
+          })}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: marcadas === 0 || guardando, busy: guardando }}
@@ -286,7 +364,9 @@ const styles = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: espacio[2] },
   flex: { flex: 1, minWidth: 0 },
   miniatura: { height: 160, borderRadius: radios.tarjeta, borderWidth: 1 },
-  tarjeta: { borderRadius: radios.tarjeta, borderWidth: 1, padding: espacio[4], gap: espacio[1] },
+  tarjeta: { borderRadius: radios.tarjeta, borderWidth: 1, padding: espacio[4], gap: espacio[2] },
+  toque: { gap: espacio[1] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio[2] },
   boton: {
     minHeight: tamanos.botonGrande,
     borderRadius: radios.boton,
