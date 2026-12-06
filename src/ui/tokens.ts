@@ -99,7 +99,8 @@ export const margenFicha = 56;
 export const texto = {
   palabraGrande: { fontFamily: fuentes.palabra, fontSize: 52, lineHeight: renglon * 2 },
   titulo: { fontFamily: fuentes.palabra, fontSize: 32, lineHeight: 38 },
-  numero: { fontFamily: fuentes.palabra, fontSize: 44, lineHeight: 64 },
+  // La cifra que manda en una pantalla (la racha): en la letra de la interfaz, no la de las fichas.
+  numero: { fontFamily: fuentes.uiNegrita, fontSize: 56, lineHeight: 64 },
   // Para frases largas en la ficha ("How old are you?"): una línea de texto por renglón.
   fraseFicha: { fontFamily: fuentes.palabra, fontSize: 26, lineHeight: renglon },
   ejemplo: { fontFamily: fuentes.palabraCursiva, fontSize: 19, lineHeight: renglon },

@@ -11,6 +11,7 @@ import {
   sesionDeHoy,
 } from './fichas';
 import { MAZO_A1, VERSION_MAZO_A1 } from './mazoA1';
+import { dominioPorNivel, masDificiles, palabrasPorEtapa, repasosPorDia } from './progreso';
 import { idDelMazo, sembrarMazo, type TemaMazo } from './semilla';
 
 const ahora = Date.UTC(2026, 11, 5, 15);
@@ -303,4 +304,29 @@ test('palabras conocidas: solo las que ya repasé', async () => {
   await guardarRepaso(db, `${idDelMazo('bread')}:r`, 'bien', 'sesion', ahora);
   await guardarRepaso(db, `${idDelMazo('door')}:r`, 'otraVez', 'fichas', ahora);
   expect((await palabrasConocidas(db)).sort()).toEqual(['bread', 'door']);
+});
+
+test('progreso: repasos por día de Bogotá, palabras por etapa, dominio y las más difíciles', async () => {
+  const db = await dbSembrada();
+  const bread = idDelMazo('bread');
+  const door = idDelMazo('door');
+  await guardarRepaso(db, `${bread}:r`, 'otraVez', 'sesion', ahora);
+  // 10 p. m. en Bogotá ya es el día siguiente en UTC, pero cuenta para el 5.
+  await guardarRepaso(db, `${bread}:r`, 'otraVez', 'fichas', Date.UTC(2026, 11, 6, 3));
+  await guardarRepaso(db, `${door}:r`, 'otraVez', 'sesion', ahora + DIA);
+  expect(await repasosPorDia(db)).toEqual(
+    new Map([
+      ['2026-12-05', 2],
+      ['2026-12-06', 1],
+    ]),
+  );
+  expect(await palabrasPorEtapa(db)).toEqual([1, 2, 0, 0, 0, 0]);
+  expect((await masDificiles(db)).map((d) => [d.en, d.fallos])).toEqual([
+    ['bread', 2],
+    ['door', 1],
+  ]);
+  expect(await dominioPorNivel(db)).toEqual([{ nivel: 'A1', total: 3, dominadas: 0 }]);
+  await db.runAsync('UPDATE notes SET stage = 4 WHERE id = ?', [bread]);
+  await db.runAsync('UPDATE cards SET stability = 30 WHERE id = ?', [`${bread}:p`]);
+  expect(await dominioPorNivel(db)).toEqual([{ nivel: 'A1', total: 3, dominadas: 1 }]);
 });

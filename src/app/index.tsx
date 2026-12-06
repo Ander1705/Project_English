@@ -7,6 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { abrirDb } from '@/data/db';
 import { contarNotas, sesionDeHoy } from '@/data/fichas';
+import { repasosPorDia } from '@/data/progreso';
+import { racha, type Racha } from '@/domain/progreso';
+import { diaBogota } from '@/domain/tiempo';
 import { Cartulina } from '@/ui/Cartulina';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
@@ -58,6 +61,7 @@ export default function Inicio() {
   const { c } = useTema();
   const [total, setTotal] = useState<number | null>(null);
   const [deHoy, setDeHoy] = useState<number | null>(null);
+  const [dias, setDias] = useState<Racha | null>(null);
 
   // Abrir la base aquí también prepara el mazo la primera vez, antes de entrar a estudiar.
   // Se vuelve a contar al regresar: después de estudiar o de agregar palabras cambia.
@@ -65,11 +69,14 @@ export default function Inicio() {
     useCallback(() => {
       let vigente = true;
       abrirDb()
-        .then((db) => Promise.all([contarNotas(db), sesionDeHoy(db, Date.now())]))
-        .then(([n, sesion]) => {
+        .then((db) =>
+          Promise.all([contarNotas(db), sesionDeHoy(db, Date.now()), repasosPorDia(db)]),
+        )
+        .then(([n, sesion, repasos]) => {
           if (!vigente) return;
           setTotal(n);
           setDeHoy(sesion.fichas.length);
+          setDias(racha(repasos.keys(), diaBogota(Date.now())));
         })
         .catch(() => {});
       return () => {
@@ -95,6 +102,29 @@ export default function Inicio() {
               {total === null ? ' ' : `${total} palabras en tu mazo`}
             </Text>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              dias?.actual
+                ? `Racha de ${dias.actual} ${dias.actual === 1 ? 'día' : 'días'}. Ver tu progreso`
+                : 'Ver tu progreso'
+            }
+            onPress={() => router.push('/progreso')}
+            style={({ pressed }) => [
+              styles.racha,
+              { backgroundColor: c.superficie, borderColor: c.borde },
+              pressed && styles.presionado,
+            ]}>
+            <SymbolView
+              name={{ ios: 'flame.fill', android: 'local_fire_department', web: 'whatshot' }}
+              // Gris si hoy todavía no estudio: la racha está en juego.
+              tintColor={dias?.hoyEstudiado ? c.acento : c.textoSuave}
+              size={22}
+            />
+            <Text style={[texto.etiqueta, { color: c.texto }]}>
+              {dias?.actual ? `${dias.actual} ${dias.actual === 1 ? 'día' : 'días'}` : 'Progreso'}
+            </Text>
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Ajustes"
@@ -193,6 +223,15 @@ const styles = StyleSheet.create({
     borderRadius: radios.boton,
     borderWidth: 1,
     paddingHorizontal: espacio[4],
+  },
+  racha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacio[1],
+    minHeight: tamanos.toque,
+    paddingHorizontal: espacio[3],
+    borderRadius: radios.pildora,
+    borderWidth: 1,
   },
   accesos: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio[3] },
   // Dos por fila; si la letra es muy grande, cada uno baja a su propia fila.
