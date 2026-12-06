@@ -1,4 +1,5 @@
 import type { Calificacion } from '../srs';
+import type { Direccion } from '../session';
 
 // Etapas: 1 Reconocer, 2 Recordar, 3 Escribir, 4 Completar frase, 5 Crear oración.
 export const ETAPA_MAXIMA = 5;
@@ -17,4 +18,10 @@ export function moverEtapa(e: Escalon, calificacion: Calificacion, dia: string):
   const racha = e.stage_streak + 1;
   if (racha < ACIERTOS_PARA_SUBIR) return { ...e, stage_streak: racha, stage_day: dia };
   return { stage: e.stage + 1, stage_streak: 0, stage_day: dia };
+}
+
+// Qué ficha de la palabra mueve la escalera: en la etapa 1 la de reconocer (inglés → español);
+// desde la 2, la de producir, que es la que cambia de ejercicio. La otra ficha solo se repasa.
+export function mueveLaEscalera(direccion: Direccion, etapa: number): boolean {
+  return direccion === (etapa === 1 ? 'reconocer' : 'producir');
 }

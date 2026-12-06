@@ -1,4 +1,4 @@
-import { DIA } from '../tiempo';
+import { DIA, inicioDelDiaBogota } from '../tiempo';
 
 export type Direccion = 'reconocer' | 'producir';
 export type Origen = 'base' | 'cuaderno' | 'ia';
@@ -36,9 +36,13 @@ export function armarSesion(
   ahora: number,
 ): Sesion {
   const vistas = new Set<string>();
+  const manana = inicioDelDiaBogota(ahora) + DIA;
+  // Un repaso que vence hoy sale hoy, sea a la hora que sea: si no, estudiar a las 7 de la noche
+  // lo que vence a las 8 lo correría un día entero. Las que estoy aprendiendo sí van por minutos.
+  const vence = (c: Candidata) => (c.state === 2 ? c.due < manana : c.due <= ahora);
 
   const vencidas = candidatas
-    .filter((c) => c.state !== 0 && c.due <= ahora)
+    .filter((c) => c.state !== 0 && vence(c))
     .sort((a, b) => riesgo(b, ahora) - riesgo(a, ahora));
   // Cuando una palabra llega a Recordar, su ficha español → inglés entra como repaso, no como nueva.
   const promovidas = candidatas

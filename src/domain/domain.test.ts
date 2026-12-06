@@ -1,7 +1,7 @@
-import { moverEtapa } from './ladder';
+import { moverEtapa, mueveLaEscalera } from './ladder';
 import { AJUSTES_SESION, armarSesion, type Candidata } from './session';
 import { programarRevision, type EstadoRepaso } from './srs';
-import { DIA, MINUTO, diaBogota } from './tiempo';
+import { DIA, MINUTO, diaBogota, inicioDelDiaBogota } from './tiempo';
 
 const ahora = Date.UTC(2026, 11, 5, 15); // 5 dic 2026, 10:00 en Bogotá
 
@@ -9,6 +9,8 @@ describe('tiempo', () => {
   test('el día cambia a la medianoche de Bogotá, no a la de UTC', () => {
     expect(diaBogota(Date.UTC(2026, 11, 6, 4, 59))).toBe('2026-12-05');
     expect(diaBogota(Date.UTC(2026, 11, 6, 5, 0))).toBe('2026-12-06');
+    expect(inicioDelDiaBogota(Date.UTC(2026, 11, 6, 4, 59))).toBe(Date.UTC(2026, 11, 5, 5));
+    expect(inicioDelDiaBogota(Date.UTC(2026, 11, 6, 5, 0))).toBe(Date.UTC(2026, 11, 6, 5));
   });
 });
 
@@ -100,6 +102,13 @@ describe('escalera', () => {
     const tope = { stage: 5, stage_streak: 0, stage_day: '2026-12-04' };
     expect(moverEtapa(tope, 'bien', '2026-12-05')).toBe(tope);
   });
+
+  test('en la etapa 1 la mueve reconocer; desde la 2, producir', () => {
+    expect(mueveLaEscalera('reconocer', 1)).toBe(true);
+    expect(mueveLaEscalera('producir', 1)).toBe(false);
+    expect(mueveLaEscalera('producir', 3)).toBe(true);
+    expect(mueveLaEscalera('reconocer', 3)).toBe(false);
+  });
 });
 
 describe('sesión diaria', () => {
@@ -145,9 +154,13 @@ describe('sesión diaria', () => {
     ).toEqual([aprendiendo.id, urgente.id, tranquila.id, nueva.id]);
   });
 
-  test('los repasos que aún no tocan no salen', () => {
+  test('los repasos van por día y las que estoy aprendiendo por minutos', () => {
+    const estaNoche = repaso(3, 5, { due: ahora + 8 * 60 * MINUTO }); // vence a las 6 p. m.
     const manana = repaso(1, 5, { due: ahora + DIA });
-    expect(armarSesion([manana], AJUSTES_SESION, nada, ahora).fichas).toEqual([]);
+    const enCincoMinutos = ficha({ state: 1, last_review: ahora, due: ahora + 5 * MINUTO });
+    expect(
+      ids(armarSesion([estaNoche, manana, enCincoMinutos], AJUSTES_SESION, nada, ahora)),
+    ).toEqual([estaNoche.id]);
   });
 
   test('las palabras de clase salen antes que las del mazo base, y respeta el cupo del día', () => {

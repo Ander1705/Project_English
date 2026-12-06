@@ -1,8 +1,8 @@
 /** @jest-environment node */
-import { MINUTO } from '../domain/tiempo';
+import { DIA, MINUTO } from '../domain/tiempo';
 import { MIGRATIONS, migrate, transaccionesEnFila, type Db } from './database';
 import { crearDbPrueba } from './dbPrueba';
-import { guardarRepaso, listarEtiquetas, listarNotas } from './fichas';
+import { guardarRepaso, listarEtiquetas, listarNotas, sesionDeHoy } from './fichas';
 import { MAZO_A1, VERSION_MAZO_A1 } from './mazoA1';
 import { idDelMazo, sembrarMazo, type TemaMazo } from './semilla';
 
@@ -108,6 +108,55 @@ test('guardarRepaso cambia la ficha y anota el historial', async () => {
   // Una ficha que ya no existe no rompe nada ni deja historial.
   await guardarRepaso(db, 'no-existe:r', 'bien', 'fichas', ahora);
   expect(await contar(db, 'review_logs')).toBe(1);
+});
+
+test('en la sesión, dos aciertos en días distintos suben la palabra; en Solo fichas no', async () => {
+  const db = await dbSembrada();
+  const r = `${idDelMazo('kitchen')}:r`;
+  const p = `${idDelMazo('kitchen')}:p`;
+  await guardarRepaso(db, r, 'bien', 'fichas', ahora);
+  expect(await guardarRepaso(db, r, 'bien', 'fichas', ahora + DIA)).toEqual({
+    antes: 1,
+    despues: 1,
+  });
+  expect(await guardarRepaso(db, r, 'bien', 'sesion', ahora + 2 * DIA)).toEqual({
+    antes: 1,
+    despues: 1,
+  });
+  expect(await guardarRepaso(db, r, 'facil', 'sesion', ahora + 3 * DIA)).toEqual({
+    antes: 1,
+    despues: 2,
+  });
+  // Desde la etapa 2 la escalera la mueve la ficha español → inglés, no la de reconocer.
+  expect(await guardarRepaso(db, r, 'otraVez', 'sesion', ahora + 4 * DIA)).toEqual({
+    antes: 2,
+    despues: 2,
+  });
+  expect(await guardarRepaso(db, p, 'otraVez', 'sesion', ahora + 4 * DIA)).toEqual({
+    antes: 2,
+    despues: 1,
+  });
+  expect(
+    await db.getFirstAsync('SELECT stage, stage_streak, stage_day FROM notes WHERE id = ?', [
+      idDelMazo('kitchen'),
+    ]),
+  ).toEqual({ stage: 1, stage_streak: 0, stage_day: '2026-12-09' });
+});
+
+test('la sesión de hoy descuenta lo que ya hice y trae de vuelta lo que estoy aprendiendo', async () => {
+  const db = await dbSembrada();
+  const ids = async (t: number) =>
+    (await sesionDeHoy(db, t, { nuevasPorDia: 2, maxRepasos: 60 })).fichas.map((c) => c.id);
+  const kitchen = `${idDelMazo('kitchen')}:r`;
+  const door = `${idDelMazo('door')}:r`;
+  expect(await ids(ahora)).toEqual([kitchen, door]);
+  await guardarRepaso(db, kitchen, 'bien', 'sesion', ahora);
+  // kitchen vuelve en 10 minutos; del cupo de 2 nuevas queda una.
+  expect(await ids(ahora + MINUTO)).toEqual([door]);
+  expect(await ids(ahora + 11 * MINUTO)).toEqual([kitchen, door]);
+  // Lo de Solo fichas no gasta el cupo de la sesión.
+  await guardarRepaso(db, door, 'bien', 'fichas', ahora + 12 * MINUTO);
+  expect(await ids(ahora + 12 * MINUTO)).toEqual([kitchen, `${idDelMazo('bread')}:r`]);
 });
 
 test('dos respuestas al mismo tiempo se guardan las dos, aunque antes falle otra', async () => {

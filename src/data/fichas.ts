@@ -1,9 +1,20 @@
+import { moverEtapa, mueveLaEscalera, type Escalon } from '../domain/ladder';
+import {
+  AJUSTES_SESION,
+  armarSesion,
+  type AjustesSesion,
+  type Candidata,
+  type Direccion,
+  type HechasHoy,
+  type Sesion,
+} from '../domain/session';
 import {
   CALIFICACION_FSRS,
   programarRevision,
   type Calificacion,
   type EstadoRepaso,
 } from '../domain/srs';
+import { DIA, diaBogota, inicioDelDiaBogota } from '../domain/tiempo';
 import type { Db, SqlValue } from './database';
 
 export type Modo = 'sesion' | 'fichas';
@@ -50,7 +61,11 @@ export function listarEtiquetas(db: Db): Promise<Etiqueta[]> {
   );
 }
 
-// Guarda una respuesta: nuevo estado FSRS de la ficha y una línea en el historial, juntos o nada.
+// La etapa de la palabra antes y después de responder (para el resumen de la sesión).
+export type CambioEtapa = { antes: number; despues: number };
+
+// Guarda una respuesta: nuevo estado FSRS de la ficha, una línea en el historial y, si fue en la
+// sesión diaria, el escalón de la palabra. Todo junto o nada.
 export async function guardarRepaso(
   db: Db,
   cardId: string,
@@ -58,11 +73,14 @@ export async function guardarRepaso(
   modo: Modo,
   ahora: number,
   duracionMs: number | null = null,
-): Promise<void> {
+): Promise<CambioEtapa | null> {
+  let cambio: CambioEtapa | null = null;
   await db.withTransactionAsync(async () => {
-    const fila = await db.getFirstAsync<EstadoRepaso & { stage: number }>(
+    const fila = await db.getFirstAsync<
+      EstadoRepaso & Escalon & { note_id: string; direction: Direccion }
+    >(
       `SELECT c.due, c.stability, c.difficulty, c.scheduled_days, c.learning_steps, c.reps, c.lapses,
-        c.state, c.last_review, n.stage
+        c.state, c.last_review, c.note_id, c.direction, n.stage, n.stage_streak, n.stage_day
       FROM cards c JOIN notes n ON n.id = c.note_id WHERE c.id = ?`,
       [cardId],
     );
@@ -90,5 +108,49 @@ export async function guardarRepaso(
       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [cardId, CALIFICACION_FSRS[calificacion], modo, fila.state, fila.stage, ahora, duracionMs],
     );
+    // La escalera solo se mueve en la sesión: Solo fichas no tiene ejercicios de escribir ni completar.
+    let escalon: Escalon = fila;
+    if (modo === 'sesion' && mueveLaEscalera(fila.direction, fila.stage)) {
+      escalon = moverEtapa(fila, calificacion, diaBogota(ahora));
+      if (escalon !== fila) {
+        await db.runAsync(
+          'UPDATE notes SET stage = ?, stage_streak = ?, stage_day = ? WHERE id = ?',
+          [escalon.stage, escalon.stage_streak, escalon.stage_day, fila.note_id],
+        );
+      }
+    }
+    cambio = { antes: fila.stage, despues: escalon.stage };
   });
+  return cambio;
+}
+
+// La sesión de hoy, con dos lecturas: las fichas que pueden entrar y lo que ya se hizo hoy.
+export async function sesionDeHoy(
+  db: Db,
+  ahora: number,
+  ajustes: AjustesSesion = AJUSTES_SESION,
+): Promise<Sesion> {
+  const inicio = inicioDelDiaBogota(ahora);
+  const candidatas = await db.getAllAsync<Candidata>(
+    `SELECT c.id, c.note_id, c.direction, n.origin, n.stage, c.state, c.due, c.stability,
+      c.last_review, n.rowid AS orden
+    FROM cards c JOIN notes n ON n.id = c.note_id
+    WHERE c.state = 0 OR c.due < ?`,
+    [inicio + DIA],
+  );
+  // Cada ficha cuenta una vez aunque vuelva varias veces hoy. Nueva = reconocer que estaba sin estudiar;
+  // la de producir que entra al llegar a la etapa 2 cuenta como repaso (no gasta cupo de nuevas).
+  const fila = await db.getFirstAsync<{ nuevas: number; total: number }>(
+    `SELECT COUNT(DISTINCT CASE WHEN l.state = 0 AND c.direction = 'reconocer' THEN l.card_id END)
+        AS nuevas,
+      COUNT(DISTINCT l.card_id) AS total
+    FROM review_logs l JOIN cards c ON c.id = l.card_id
+    WHERE l.mode = 'sesion' AND l.reviewed_at >= ?`,
+    [inicio],
+  );
+  const hechas: HechasHoy = {
+    nuevas: fila?.nuevas ?? 0,
+    repasos: (fila?.total ?? 0) - (fila?.nuevas ?? 0),
+  };
+  return armarSesion(candidatas, ajustes, hechas, ahora);
 }
