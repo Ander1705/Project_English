@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import type { FichaSesion } from '@/data/fichas';
 import type { Calificacion } from '@/domain/srs';
@@ -69,7 +74,16 @@ export function EjercicioVoltear({ ficha, tipo, ancho, alto, ocupado, onCalifica
         )}
       </View>
 
-      {volteada ? <Calificar onElegir={onCalificar} deshabilitado={ocupado} /> : null}
+      {/* Siempre ocupa su lugar: si apareciera al voltear, la ficha (que está centrada) saltaría hacia arriba. */}
+      <Animated.View
+        accessibilityElementsHidden={!volteada}
+        importantForAccessibility={volteada ? 'auto' : 'no-hide-descendants'}
+        style={[
+          styles.calificar,
+          { opacity: volteada ? 1 : 0, pointerEvents: volteada ? 'auto' : 'none' },
+        ]}>
+        <Calificar onElegir={onCalificar} deshabilitado={ocupado || !volteada} />
+      </Animated.View>
     </View>
   );
 }
@@ -78,4 +92,9 @@ const styles = StyleSheet.create({
   columna: { alignItems: 'center', gap: espacio[4], alignSelf: 'stretch' },
   acciones: { flexDirection: 'row', alignItems: 'center', gap: espacio[3], alignSelf: 'stretch' },
   pista: { flex: 1 },
+  calificar: {
+    alignSelf: 'stretch',
+    transitionProperty: 'opacity',
+    transitionDuration: tiempos.rapido,
+  },
 });
