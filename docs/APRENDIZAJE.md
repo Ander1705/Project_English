@@ -183,3 +183,87 @@ Busca la palabra **entera**: "car" no encuentra "card". Muestra lo que significa
 - **Lista virtual:** lista que solo dibuja lo que se ve.
 - **Componente:** una pieza de pantalla reutilizable (un botón, un chip, una ficha).
 - **LIMIT:** parte de una consulta SQL que dice cuántas filas traer como máximo.
+
+## Fase 3 — La inteligencia artificial
+
+### Una sola puerta para la IA
+
+Ninguna pantalla habla directo con la IA. Todas pasan por `pedir` (`src/ai/pedir.ts`), que revisa todo en orden:
+
+```
+pantalla ──► pedirIA ──► ¿ya la tengo guardada? ── sí ──► respuesta (gratis, sin internet)
+                              │ no
+                              ▼
+                 ¿hay clave? ¿hay internet? ¿queda tope del mes?
+                              │ sí
+                              ▼
+                 proveedor (Google, de pago o simulado)
+                              │
+                              ▼
+                 ¿la respuesta tiene la forma esperada? ── no ──► se pide una vez más
+                              │ sí
+                              ▼
+                 se anota el gasto y se guarda ──► pantalla
+```
+
+Así una regla (el tope, la caché, el reintento) se escribe una vez y sirve para el diccionario, traducir, corregir, las frases y la foto.
+
+### Proveedores intercambiables
+
+Cada proveedor es un objeto con la misma forma (`AIProvider`): un nombre, un precio y una función `generar`. Cambiar de proveedor en Ajustes no toca el resto de la app, y agregar otro es un archivo nuevo. El **simulado** responde datos falsos sin internet: sirve para probar pantallas y para las pruebas automáticas.
+
+### La clave secreta
+
+La clave de la IA se guarda **cifrada** en el llavero del celular (`expo-secure-store`). No va en el código, ni en la base de datos, ni en el repositorio, ni en el respaldo. En Ajustes solo se muestran sus 4 últimos caracteres.
+
+### No confiar en lo que responde la IA
+
+La IA a veces responde con otra forma o con un campo de menos. Cada respuesta pasa por un **esquema** (con la librería Zod), que dice qué campos deben venir y de qué tipo. Lo importante (la palabra en inglés y en español) es obligatorio. Lo secundario (el tipo de palabra, un ejemplo) tiene un **valor de reserva**: si viene mal, se usa uno vacío en vez de perder toda la respuesta.
+
+### Medir antes de decidir
+
+La IA tardaba y a veces no respondía. En vez de adivinar, se midió con la clave real:
+
+| Modelo | Tiempo |
+|---|---|
+| El más nuevo | 2 minutos o más (en el plan gratuito) |
+| Uno anterior, pensando normal | 7-9 s |
+| El mismo, **pensando poco** | 1-3 s |
+| El liviano (respaldo) | 1-2 s |
+
+Quedó el tercero, y si no responde en 15 s, o llegó a su límite, contesta el de respaldo. Lección: una medición vale más que diez suposiciones.
+
+### Caché: no pagar dos veces
+
+Si ya buscaste "about" en el diccionario, la respuesta queda guardada en la tabla `ai_cache`: la segunda vez sale al instante, gratis y sin internet. Las frases para completar **no** se guardan a propósito: la idea es que cambien cada sesión.
+
+### Gasto en pesos y tope del mes
+
+```
+tokens usados × precio por millón  ──►  dólares  ──►  × 3.200  ──►  pesos
+```
+
+Un **token** es más o menos media palabra. Cada llamada anota sus tokens y su costo en la tabla `ai_usage`. Con un proveedor de pago, al 80 % del tope la app avisa y al 100 % se detiene. El plan gratuito cuenta $0, pero igual queda anotado.
+
+### La foto del cuaderno
+
+- **Achicar antes de enviar:** la foto se reduce a 1.600 px de ancho y se comprime. La letra se sigue leyendo y sube unas 10 veces más rápido.
+- **Preguntar lo dudoso:** la IA dice lo que está escrito tal cual, si está segura y otras lecturas posibles. Si escribiste "chiken" o la letra no se lee bien, la app pregunta "¿Quisiste decir chicken?" en vez de guardar una palabra mal leída.
+
+### Lo que encontró la revisión final
+
+- **Vacío no es cero.** Si borrabas el tope en Ajustes, el texto vacío se convertía en 0 y bloqueaba la IA de pago. Lo encontró una prueba al mover esa función a `domain/`, que es donde se puede probar.
+- **Un solo botón.** El mismo botón estaba copiado en cuatro pantallas. Ahora es `src/ui/Boton.tsx`, igual que el chip en la Fase 2.
+- **Un aviso para cada error.** Si una foto no se podía abrir, no pasaba nada; si fallaba el guardado, decía que era culpa de la IA. Ahora cada caso tiene su mensaje, y reintentar no repite las palabras que ya se guardaron.
+
+### Glosario de la Fase 3
+
+- **API:** la puerta por donde un programa le pide algo a otro (aquí, la app a la IA).
+- **Clave de API:** la contraseña que identifica tu cuenta ante el proveedor.
+- **JSON:** texto con forma de datos: `{"en": "kitchen", "es": "cocina"}`.
+- **Esquema:** la descripción de qué forma deben tener unos datos.
+- **Token:** pedacito de texto (más o menos media palabra) con que la IA cuenta y cobra.
+- **Caché:** respuestas guardadas para no pedirlas otra vez.
+- **Error 429:** "demasiadas peticiones": llegaste al límite del plan gratuito por un rato.
+- **Tiempo de espera:** cuánto se espera una respuesta antes de rendirse y probar otra cosa.
+- **Base64:** una forma de escribir una imagen como texto para mandarla dentro de un JSON.
