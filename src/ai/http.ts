@@ -1,16 +1,15 @@
 import { ErrorIA } from './tipos';
 
-const ESPERA_MAXIMA = 30_000;
-
 // Manda un JSON y devuelve el estado y el cuerpo ya leído ({} si no era JSON). Si la red falla o
-// se queda pegada más de 30 segundos, lanza ErrorIA('red') con lo que pasó en el detalle.
+// no responde a tiempo, lanza ErrorIA('red') con lo que pasó en el detalle.
 export async function postJson<T>(
   url: string,
   encabezados: Record<string, string>,
   cuerpo: unknown,
+  esperaMs = 30_000,
 ): Promise<{ estado: number; ok: boolean; cuerpo: T }> {
   const corte = new AbortController();
-  const reloj = setTimeout(() => corte.abort(), ESPERA_MAXIMA);
+  const reloj = setTimeout(() => corte.abort(), esperaMs);
   try {
     const r = await fetch(url, {
       method: 'POST',
@@ -24,7 +23,7 @@ export async function postJson<T>(
     throw new ErrorIA(
       'red',
       corte.signal.aborted
-        ? 'No respondió en 30 segundos'
+        ? `No respondió en ${esperaMs / 1000} segundos`
         : e instanceof Error
           ? e.message
           : String(e),

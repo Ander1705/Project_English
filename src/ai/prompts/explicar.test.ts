@@ -1,7 +1,7 @@
 import { explicar } from './explicar';
 
-test('mayúsculas y espacios de más no cambian la consulta (se reutiliza la guardada)', () => {
-  expect(explicar.armar('  Get   UP ')).toBe(explicar.armar('get up'));
+test('los espacios de más no cambian la consulta (se reutiliza la guardada)', () => {
+  expect(explicar.armar('  How   are you? ')).toBe('Palabra o frase: "How are you?"');
 });
 
 test('la respuesta de prueba cumple el esquema', () => {

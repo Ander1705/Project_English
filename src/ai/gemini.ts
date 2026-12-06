@@ -1,9 +1,11 @@
 import { postJson } from './http';
 import { ErrorIA, type AIProvider } from './tipos';
 
-// El Flash estable más nuevo con plan gratuito, y de respaldo el Flash-Lite (más liviano), por si
-// el primero no está disponible o está saturado. Revisado en la documentación de Google el 2026-12-06.
-const MODELOS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+// Medido con el plan gratuito el 2026-12-06, pensando poco: 3.6 Flash responde en 2-3 s con los
+// mejores significados y Flash-Lite en 1-2 s. El 3.8 Flash tardaba más de 2 minutos: no se usa.
+// Si el primero falla, está saturado o no responde a tiempo, contesta el segundo.
+const MODELOS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const ESPERA_POR_MODELO = 15_000;
 const url = (modelo: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
 
@@ -32,15 +34,28 @@ export const gemini: AIProvider = {
     }
     let error = new ErrorIA('red');
     for (const modelo of MODELOS) {
-      const r = await postJson<RespuestaGemini>(
-        url(modelo),
-        { 'x-goog-api-key': clave },
-        {
-          systemInstruction: { parts: [{ text: pedido.sistema }] },
-          contents: [{ role: 'user', parts: partes }],
-          generationConfig: { responseMimeType: 'application/json' },
-        },
-      );
+      let r;
+      try {
+        r = await postJson<RespuestaGemini>(
+          url(modelo),
+          { 'x-goog-api-key': clave },
+          {
+            systemInstruction: { parts: [{ text: pedido.sistema }] },
+            contents: [{ role: 'user', parts: partes }],
+            // Tareas sencillas: pensar poco las hace 3 veces más rápidas sin perder calidad.
+            generationConfig: {
+              responseMimeType: 'application/json',
+              thinkingConfig: { thinkingLevel: 'low' },
+            },
+          },
+          ESPERA_POR_MODELO,
+        );
+      } catch (e) {
+        // Red caída o sin respuesta a tiempo: probar el siguiente modelo.
+        if (!(e instanceof ErrorIA)) throw e;
+        error = new ErrorIA(e.motivo, `${modelo}: ${e.detalle ?? ''}`);
+        continue;
+      }
       const { message = '', status = '' } = r.cuerpo.error ?? {};
       const detalle = `${modelo}: ${r.estado} ${status} ${message}`.trim();
       if (r.estado === 429) throw new ErrorIA('limite', detalle);

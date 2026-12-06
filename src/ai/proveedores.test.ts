@@ -85,7 +85,7 @@ test('Gemini: los errores llevan el detalle del servidor', async () => {
   });
   expect(await motivo(gemini.generar(pedido, 'mala'))).toEqual([
     'clave',
-    'gemini-3.8-flash: 400 INVALID_ARGUMENT API key not valid.',
+    'gemini-3.6-flash: 400 INVALID_ARGUMENT API key not valid.',
   ]);
   // Los dos modelos fallan: queda el último error.
   servidor(
@@ -99,5 +99,35 @@ test('Gemini: los errores llevan el detalle del servidor', async () => {
   globalThis.fetch = jest.fn(async () => {
     throw new TypeError('Network request failed');
   }) as unknown as typeof fetch;
-  expect(await motivo(gemini.generar(pedido, 'clave'))).toEqual(['red', 'Network request failed']);
+  expect(await motivo(gemini.generar(pedido, 'clave'))).toEqual([
+    'red',
+    'gemini-3.5-flash-lite: Network request failed',
+  ]);
+});
+
+test('Gemini: si el primer modelo no responde a tiempo, contesta el segundo', async () => {
+  let llamadas = 0;
+  globalThis.fetch = jest.fn(async (_url: string, opciones: RequestInit) => {
+    llamadas += 1;
+    if (llamadas === 1) {
+      // Se queda pegado hasta que la app corta la espera.
+      return new Promise((_listo, falla) =>
+        opciones.signal?.addEventListener('abort', () => falla(new Error('aborted'))),
+      );
+    }
+    return {
+      status: 200,
+      ok: true,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }] }),
+    };
+  }) as unknown as typeof fetch;
+  jest.useFakeTimers();
+  const respuesta = gemini.generar(pedido, 'clave');
+  await jest.advanceTimersByTimeAsync(15_000);
+  jest.useRealTimers();
+  expect(await respuesta).toEqual({
+    texto: '{"ok":true}',
+    modelo: 'gemini-3.5-flash-lite',
+    uso: { entrada: 0, salida: 0 },
+  });
 });
