@@ -31,6 +31,8 @@ export type FiltroNotas = {
   busqueda?: string;
   // Solo las que agregué yo (cuaderno o IA), sin las del mazo base.
   soloMias?: boolean;
+  // Mis errores: las que respondí "Otra vez" desde esta fecha.
+  erroresDesde?: number;
 };
 
 export type NotaFicha = { id: string; en: string; es: string; example: string | null };
@@ -64,6 +66,13 @@ export function filtroSql(filtro: FiltroNotas): { where: string; params: SqlValu
     params.push(patron, patron);
   }
   if (filtro.soloMias) condiciones.push("origin != 'base'");
+  if (filtro.erroresDesde !== undefined) {
+    condiciones.push(
+      `id IN (SELECT c.note_id FROM review_logs l JOIN cards c ON c.id = l.card_id
+        WHERE l.rating = 1 AND l.reviewed_at >= ?)`,
+    );
+    params.push(filtro.erroresDesde);
+  }
   return {
     where: condiciones.length > 0 ? `WHERE ${condiciones.join(' AND ')}` : '',
     params,

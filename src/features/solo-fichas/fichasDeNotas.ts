@@ -23,3 +23,13 @@ export function fichasDeNotas(
       : { id: `${n.id}:r`, en: n.en, frente: ingles, reverso: espanol };
   });
 }
+
+// Revuelto: las mismas fichas en otro orden (barajadas como cartas, todas con la misma probabilidad).
+export function revolver<T>(lista: T[], azar: () => number = Math.random): T[] {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j]!, copia[i]!];
+  }
+  return copia;
+}

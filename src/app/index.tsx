@@ -35,10 +35,22 @@ const ACCESOS: Acceso[] = [
     icono: { ios: 'rectangle.on.rectangle', android: 'style', web: 'style' },
   },
   {
+    titulo: 'Revuelto',
+    detalle: 'Al azar, sin mover tus repasos',
+    ruta: { pathname: '/fichas', params: { modo: 'revuelto' } },
+    icono: { ios: 'shuffle', android: 'shuffle', web: 'shuffle' },
+  },
+  {
     titulo: 'Mi cuaderno',
     detalle: 'Tus palabras por tema',
     ruta: '/cuaderno',
     icono: { ios: 'book', android: 'menu_book', web: 'menu_book' },
+  },
+  {
+    titulo: 'Mis errores',
+    detalle: 'Lo que fallaste estas dos semanas',
+    ruta: { pathname: '/fichas', params: { filtro: 'errores' } },
+    icono: { ios: 'arrow.counterclockwise', android: 'history', web: 'history' },
   },
 ];
 

@@ -79,6 +79,17 @@ test('listarNotas filtra por tema y por difíciles', async () => {
   expect(await listarNotas(db, { nivel: 'A2' })).toEqual([]);
 });
 
+test('Mis errores: las que respondí Otra vez desde una fecha', async () => {
+  const db = await dbSembrada();
+  await guardarRepaso(db, `${idDelMazo('door')}:r`, 'otraVez', 'sesion', ahora - 20 * DIA);
+  await guardarRepaso(db, `${idDelMazo('bread')}:p`, 'otraVez', 'fichas', ahora);
+  await guardarRepaso(db, `${idDelMazo('kitchen')}:r`, 'bien', 'sesion', ahora);
+  const en = async (desde: number) =>
+    (await listarNotas(db, { erroresDesde: desde })).map((n) => n.en);
+  expect(await en(ahora - 14 * DIA)).toEqual(['bread']);
+  expect(await en(ahora - 30 * DIA)).toEqual(['door', 'bread']);
+});
+
 test('listarNotas separa palabras sueltas de frases', async () => {
   const db = await crearDbPrueba();
   await migrate(db);
