@@ -79,6 +79,26 @@ test('listarNotas filtra por tema y por difíciles', async () => {
   expect(await listarNotas(db, { nivel: 'A2' })).toEqual([]);
 });
 
+test('listarNotas separa palabras sueltas de frases', async () => {
+  const db = await crearDbPrueba();
+  await migrate(db);
+  const saludos: TemaMazo[] = [
+    {
+      tema: 'Saludos',
+      palabras: [
+        ['hello', 'hola'],
+        ['Nice to meet you.', 'Mucho gusto.'],
+        ['get up', 'levantarse'],
+      ],
+    },
+  ];
+  await sembrarMazo(db, saludos, 1, ahora);
+  const en = async (tipo: 'palabra' | 'frase') =>
+    (await listarNotas(db, { tipo, etiqueta: 'Saludos' })).map((n) => n.en);
+  expect(await en('palabra')).toEqual(['hello']);
+  expect(await en('frase')).toEqual(['Nice to meet you.', 'get up']);
+});
+
 test('guardarRepaso cambia la ficha y anota el historial', async () => {
   const db = await dbSembrada();
   const id = `${idDelMazo('kitchen')}:r`;

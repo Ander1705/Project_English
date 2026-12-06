@@ -5,7 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Db } from '@/data/database';
 import { abrirDb } from '@/data/db';
-import { guardarRepaso, listarEtiquetas, listarNotas, type Etiqueta } from '@/data/fichas';
+import {
+  guardarRepaso,
+  listarEtiquetas,
+  listarNotas,
+  type Etiqueta,
+  type FiltroNotas,
+} from '@/data/fichas';
 import { callar, hablar } from '@/services/voz';
 import { CardStack, type Lado } from '@/ui/CardStack';
 import { Encabezado } from '@/ui/Encabezado';
@@ -20,9 +26,17 @@ const DIRECCIONES: Record<Direccion, { texto: string; siguiente: Direccion }> = 
   mezclado: { texto: 'Mezclado', siguiente: 'enEs' },
 };
 
-// null = todas; '' = solo difíciles; cualquier otro texto = ese tema.
-type Filtro = string | null;
-const DIFICILES = '';
+// Un solo filtro a la vez. Es texto (y no un objeto) para que el efecto que carga la lista
+// no se repita al tocar otra vez el mismo chip.
+type Filtro = 'todas' | 'palabras' | 'frases' | 'dificiles' | `tema:${string}`;
+
+function aConsulta(f: Filtro): FiltroNotas {
+  if (f.startsWith('tema:')) return { etiqueta: f.slice(5) };
+  if (f === 'palabras') return { tipo: 'palabra' };
+  if (f === 'frases') return { tipo: 'frase' };
+  if (f === 'dificiles') return { soloDificiles: true };
+  return {};
+}
 
 export function SoloFichas() {
   const { c } = useTema();
@@ -31,7 +45,7 @@ export function SoloFichas() {
   const [reintentos, setReintentos] = useState(0);
   const [temas, setTemas] = useState<Etiqueta[]>([]);
   const [direccion, setDireccion] = useState<Direccion>('enEs');
-  const [filtro, setFiltro] = useState<Filtro>(null);
+  const [filtro, setFiltro] = useState<Filtro>('todas');
   // Cada lista nueva (o "Empezar otra vez") es una pila nueva que arranca desde la primera ficha.
   const [lista, setLista] = useState<{ fichas: FichaSolo[]; vuelta: number } | null>(null);
   const [pasadas, setPasadas] = useState(0);
@@ -57,10 +71,7 @@ export function SoloFichas() {
   useEffect(() => {
     if (!db) return;
     let vigente = true;
-    listarNotas(
-      db,
-      filtro === DIFICILES ? { soloDificiles: true } : { etiqueta: filtro ?? undefined },
-    )
+    listarNotas(db, aConsulta(filtro))
       .then((notas) => {
         if (!vigente) return;
         setLista((l) => ({
@@ -154,7 +165,7 @@ export function SoloFichas() {
     zona = (
       <View style={styles.aviso}>
         <Text style={[texto.cuerpo, styles.centrado, { color: c.textoSuave }]}>
-          {filtro === DIFICILES
+          {filtro === 'dificiles'
             ? 'Todavía no tienes palabras difíciles. Una palabra se vuelve difícil cuando se te olvida dos veces.'
             : 'No hay palabras aquí todavía.'}
         </Text>
@@ -247,10 +258,18 @@ export function SoloFichas() {
           'direccion',
         )}
         <View style={[styles.separador, { backgroundColor: c.separador }]} />
-        {chip('Todas', filtro === null, () => setFiltro(null), 'todas')}
-        {chip('Difíciles', filtro === DIFICILES, () => setFiltro(DIFICILES), 'dificiles')}
+        {chip('Todas', filtro === 'todas', () => setFiltro('todas'), 'todas')}
+        {chip('Palabras', filtro === 'palabras', () => setFiltro('palabras'), 'palabras')}
+        {chip('Frases', filtro === 'frases', () => setFiltro('frases'), 'frases')}
+        {chip('Difíciles', filtro === 'dificiles', () => setFiltro('dificiles'), 'dificiles')}
+        <View style={[styles.separador, { backgroundColor: c.separador }]} />
         {temas.map((t) =>
-          chip(`${t.name} ${t.total}`, filtro === t.name, () => setFiltro(t.name), t.name),
+          chip(
+            `${t.name} ${t.total}`,
+            filtro === `tema:${t.name}`,
+            () => setFiltro(`tema:${t.name}`),
+            `tema:${t.name}`,
+          ),
         )}
       </ScrollView>
 

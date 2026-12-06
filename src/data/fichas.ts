@@ -19,7 +19,15 @@ import type { Db, SqlValue } from './database';
 
 export type Modo = 'sesion' | 'fichas';
 
-export type FiltroNotas = { etiqueta?: string; nivel?: string; soloDificiles?: boolean };
+// Frase = más de una palabra ("get up", "Nice to meet you."); palabra = una sola ("kitchen").
+export type TipoNota = 'palabra' | 'frase';
+
+export type FiltroNotas = {
+  etiqueta?: string;
+  nivel?: string;
+  soloDificiles?: boolean;
+  tipo?: TipoNota;
+};
 
 export type NotaFicha = { id: string; en: string; es: string; example: string | null };
 
@@ -40,6 +48,9 @@ export function listarNotas(db: Db, filtro: FiltroNotas = {}): Promise<NotaFicha
   // Difícil: la olvidé dos veces o más, o FSRS le calcula dificultad alta (va de 1 a 10).
   if (filtro.soloDificiles) {
     condiciones.push('id IN (SELECT note_id FROM cards WHERE lapses >= 2 OR difficulty >= 7)');
+  }
+  if (filtro.tipo) {
+    condiciones.push(`instr(trim(en), ' ') ${filtro.tipo === 'frase' ? '>' : '='} 0`);
   }
   const where = condiciones.length > 0 ? `WHERE ${condiciones.join(' AND ')}` : '';
   return db.getAllAsync<NotaFicha>(
