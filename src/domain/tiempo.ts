@@ -17,3 +17,9 @@ export function inicioDelDiaBogota(ms: number): number {
 export function diasHasta(ms: number, ahora: number): number {
   return Math.round((inicioDelDiaBogota(ms) - inicioDelDiaBogota(ahora)) / DIA);
 }
+
+// La medianoche del día 1 del mes en Bogotá, en milisegundos UTC: el tope de gasto de la IA es por mes.
+export function inicioDelMesBogota(ms: number): number {
+  const d = new Date(ms - BOGOTA);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) + BOGOTA;
+}

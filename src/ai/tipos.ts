@@ -1,0 +1,61 @@
+import type { z } from 'zod';
+
+import type { Precio, Uso } from '../domain/cost';
+
+export type IdProveedor = 'gemini' | 'simulado';
+
+// Lo que se le manda a un proveedor: las instrucciones fijas, el texto armado y, si hay, una foto.
+export type Pedido = {
+  sistema: string;
+  texto: string;
+  imagen?: { base64: string; tipo: 'image/jpeg' | 'image/png' };
+  // Solo la usa el proveedor simulado: la respuesta falsa que debe devolver.
+  simulada: unknown;
+};
+
+export type Respuesta = { texto: string; uso: Uso };
+
+// Cada proveedor (Gemini, Claude, el simulado) es un objeto con esta forma.
+// Agregar otro es un archivo nuevo que cumpla esto, y nada más.
+export type AIProvider = {
+  id: IdProveedor;
+  nombre: string;
+  modelo: string;
+  // Dólares por millón de tokens. El plan gratuito de Gemini cuenta 0 (pero el uso se registra).
+  precio: Precio;
+  necesitaClave: boolean;
+  generar(pedido: Pedido, clave: string | null): Promise<Respuesta>;
+};
+
+// Una función de IA ("probar", "explicar"…): su prompt con versión, cómo se arma el pedido,
+// qué forma debe tener la respuesta y qué respondería el proveedor simulado.
+export type FuncionIA<E, S> = {
+  id: string;
+  // Súbela al cambiar el prompt: las respuestas guardadas de la versión vieja ya no se usan.
+  version: number;
+  sistema: string;
+  armar(entrada: E): string;
+  esquema: z.ZodType<S>;
+  cachear: boolean;
+  simulada(entrada: E): S;
+};
+
+export type MotivoError =
+  'sin-clave' | 'clave' | 'limite' | 'tope' | 'sin-internet' | 'respuesta' | 'red';
+
+export class ErrorIA extends Error {
+  constructor(readonly motivo: MotivoError) {
+    super(MENSAJES[motivo]);
+  }
+}
+
+// Lo que ve el usuario. Nunca un error técnico.
+export const MENSAJES: Record<MotivoError, string> = {
+  'sin-clave': 'Configura tu clave en Ajustes para activar esto.',
+  clave: 'La clave no funciona. Revísala en Ajustes.',
+  limite: 'Llegaste al límite gratuito de hoy. Mañana vuelve a funcionar.',
+  tope: 'Llegaste al tope de gasto de este mes. Puedes subirlo en Ajustes.',
+  'sin-internet': 'Sin internet no hay IA. Lo demás de la app sigue funcionando.',
+  respuesta: 'La IA respondió algo que no se entiende. Intenta otra vez.',
+  red: 'No se pudo conectar con la IA. Intenta otra vez.',
+};

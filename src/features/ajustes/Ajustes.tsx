@@ -17,6 +17,8 @@ import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
 
+import { AjustesIA } from './AjustesIA';
+
 const FRASE_DE_PRUEBA = 'Hello! Nice to meet you. How are you today?';
 
 // Cada voz se llama por su país y un número ("Voz 2 de Reino Unido"): los nombres de Android
@@ -162,6 +164,9 @@ export function Ajustes() {
           luego Instalar datos de voz, y descarga las de inglés.
         </Text>
         {botonTexto('Abrir voces del celular', abrirVocesDelCelular)}
+
+        <View style={[styles.separador, { backgroundColor: c.separador }]} />
+        <AjustesIA />
       </ScrollView>
     </SafeAreaView>
   );
@@ -180,6 +185,7 @@ const styles = StyleSheet.create({
     paddingVertical: espacio[3],
   },
   textos: { flex: 1, minWidth: 0 },
+  separador: { height: StyleSheet.hairlineWidth, marginVertical: espacio[4] },
   aviso: { gap: espacio[3], paddingVertical: espacio[4] },
   boton: {
     minHeight: tamanos.toque,

@@ -86,6 +86,24 @@ CREATE TABLE note_tags (
 );
 CREATE INDEX idx_note_tags_tag ON note_tags (tag_id);
 CREATE TABLE settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`,
+  // 2: IA. Cada llamada con su gasto (para el medidor y el tope del mes) y las respuestas guardadas.
+  `CREATE TABLE ai_usage (
+  id INTEGER PRIMARY KEY,
+  created_at INTEGER NOT NULL,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  feature TEXT NOT NULL,
+  input_tokens INTEGER NOT NULL,
+  output_tokens INTEGER NOT NULL,
+  cost_usd REAL NOT NULL,
+  cost_cop REAL NOT NULL
+);
+CREATE INDEX idx_ai_usage_time ON ai_usage (created_at);
+CREATE TABLE ai_cache (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);`,
 ];
 
 export async function migrate(db: Db): Promise<void> {
