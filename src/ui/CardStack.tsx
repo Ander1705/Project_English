@@ -13,10 +13,10 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
-  useReducedMotion,
   useSharedValue,
   withDecay,
   withSpring,
+  ReduceMotion,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -35,6 +35,7 @@ import {
   texto,
   tiempos,
 } from './tokens';
+import { useMovimientoReducido } from './movimiento';
 
 export type { CaraFicha } from './Flashcard';
 export type DatosFicha = { id: string; frente: CaraFicha; reverso: CaraFicha };
@@ -83,8 +84,11 @@ function iniciarSalidaUI(
   saliendo.set(true);
   gestosHabilitados.set(false);
 
+  // reduceMotion Never en las ramas reducidas: si no, Reanimated salta al final y el fundido no se ve.
   if (reducirMovimiento) {
-    opacidadSalida.set(withTiming(0, { duration: tiempos.rapido }));
+    opacidadSalida.set(
+      withTiming(0, { duration: tiempos.rapido, reduceMotion: ReduceMotion.Never }),
+    );
     return idxActual;
   }
 
@@ -191,7 +195,7 @@ function FichaEnPila({
     if (!entraAlFondo) return;
     opacidadEntrada.set(
       reducirMovimiento
-        ? withTiming(1, { duration: tiempos.rapido })
+        ? withTiming(1, { duration: tiempos.rapido, reduceMotion: ReduceMotion.Never })
         : withSpring(1, resortes.entrada),
     );
   }, [entraAlFondo, opacidadEntrada, reducirMovimiento]);
@@ -333,7 +337,7 @@ function FichaEnPila({
 // Pila interactiva de fichas con volteo 3D, arrastre continuo y botones accesibles.
 export function CardStack({ fichas, onPasar, calificar, vacio, altoMaximo, accionExtra }: Props) {
   const { c } = useTema();
-  const reducirMovimiento = useReducedMotion();
+  const reducirMovimiento = useMovimientoReducido();
   const { width: anchoPantalla, height: altoPantalla } = useWindowDimensions();
   // Los botones crecen con la letra grande: se miden para que la ficha ceda ese espacio.
   const [altoBotones, setAltoBotones] = useState<number>(tamanos.toque);
@@ -458,8 +462,8 @@ export function CardStack({ fichas, onPasar, calificar, vacio, altoMaximo, accio
       if (saliendo.get()) return;
       if (e.canceled) {
         if (reducirMovimiento) {
-          tx.set(withTiming(0, { duration: tiempos.rapido }));
-          ty.set(withTiming(0, { duration: tiempos.rapido }));
+          tx.set(withTiming(0, { duration: tiempos.rapido, reduceMotion: ReduceMotion.Never }));
+          ty.set(withTiming(0, { duration: tiempos.rapido, reduceMotion: ReduceMotion.Never }));
         } else {
           tx.set(withSpring(0, resortes.retorno));
           ty.set(withSpring(0, resortes.retorno));
@@ -494,8 +498,8 @@ export function CardStack({ fichas, onPasar, calificar, vacio, altoMaximo, accio
           scheduleOnRN(notificarSalida, idx, lado);
         }
       } else if (reducirMovimiento) {
-        tx.set(withTiming(0, { duration: tiempos.rapido }));
-        ty.set(withTiming(0, { duration: tiempos.rapido }));
+        tx.set(withTiming(0, { duration: tiempos.rapido, reduceMotion: ReduceMotion.Never }));
+        ty.set(withTiming(0, { duration: tiempos.rapido, reduceMotion: ReduceMotion.Never }));
       } else {
         tx.set(withSpring(0, { ...resortes.retorno, velocity: vx }));
         ty.set(withSpring(0, { ...resortes.retorno, velocity: vy }));
@@ -511,7 +515,9 @@ export function CardStack({ fichas, onPasar, calificar, vacio, altoMaximo, accio
       const nuevoObjetivo = objetivoGiro.get() === 0 ? 1 : 0;
       objetivoGiro.set(nuevoObjetivo);
       if (reducirMovimiento) {
-        giro.set(withTiming(nuevoObjetivo, { duration: tiempos.normal }));
+        giro.set(
+          withTiming(nuevoObjetivo, { duration: tiempos.normal, reduceMotion: ReduceMotion.Never }),
+        );
       } else {
         giro.set(withSpring(nuevoObjetivo, resortes.volteo));
       }
@@ -528,7 +534,9 @@ export function CardStack({ fichas, onPasar, calificar, vacio, altoMaximo, accio
       const nuevoObjetivo = objetivoGiro.get() === 0 ? 1 : 0;
       objetivoGiro.set(nuevoObjetivo);
       if (reducirMovimiento) {
-        giro.set(withTiming(nuevoObjetivo, { duration: tiempos.normal }));
+        giro.set(
+          withTiming(nuevoObjetivo, { duration: tiempos.normal, reduceMotion: ReduceMotion.Never }),
+        );
       } else {
         giro.set(withSpring(nuevoObjetivo, resortes.volteo));
       }

@@ -14,11 +14,15 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 
-import { useTema } from '@/ui/tema';
+import { preferencias } from '@/data/ajustes';
+import { abrirDb } from '@/data/db';
+import { aplicarMovimiento, useReducidoEnApp } from '@/ui/movimiento';
+import { aplicarTema, useTema } from '@/ui/tema';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -34,9 +38,25 @@ export default function RootLayout() {
     Figtree_700Bold,
   });
 
+  const reducido = useReducidoEnApp();
+  // El tema y el movimiento que elegí en Ajustes, antes de quitar la pantalla de inicio (así no
+  // parpadea el tema del celular). Si la base falla, sigue con los del celular.
+  const [preparada, setPreparada] = useState(false);
   useEffect(() => {
-    if (listas || error) SplashScreen.hideAsync();
-  }, [listas, error]);
+    abrirDb()
+      .then(preferencias)
+      .then((p) => {
+        aplicarTema(p.tema);
+        aplicarMovimiento(p.movimiento);
+      })
+      .catch(() => {})
+      .finally(() => setPreparada(true));
+  }, []);
+
+  const fuentes = listas || error;
+  useEffect(() => {
+    if (fuentes && preparada) SplashScreen.hideAsync();
+  }, [fuentes, preparada]);
 
   // El fondo nativo de la ventana también cambia, para que no se vea claro detrás en modo oscuro.
   useEffect(() => {
@@ -44,11 +64,13 @@ export default function RootLayout() {
   }, [c.fondo]);
 
   // Si una fuente falla, la app sigue con la del sistema en vez de quedarse en blanco.
-  if (!listas && !error) return null;
+  if (!fuentes || !preparada) return null;
 
   return (
     <GestureHandlerRootView style={[styles.raiz, { backgroundColor: c.fondo }]}>
       <StatusBar style={oscuro ? 'light' : 'dark'} />
+      {/* Solo si lo pedí en Ajustes: si no, Reanimated ya sigue al celular. */}
+      {reducido ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.fondo } }} />
     </GestureHandlerRootView>
   );

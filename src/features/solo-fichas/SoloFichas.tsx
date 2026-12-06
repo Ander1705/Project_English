@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { preferencias } from '@/data/ajustes';
 import type { Db } from '@/data/database';
 import { abrirDb } from '@/data/db';
 import {
@@ -21,7 +22,13 @@ import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
 
-import { fichasDeNotas, revolver, type Direccion, type FichaSolo } from './fichasDeNotas';
+import {
+  fichasDeNotas,
+  porDominio,
+  revolver,
+  type Direccion,
+  type FichaSolo,
+} from './fichasDeNotas';
 
 const DIRECCIONES: Record<Direccion, { texto: string; siguiente: Direccion }> = {
   enEs: { texto: 'Inglés → Español', siguiente: 'esEn' },
@@ -67,9 +74,11 @@ export function SoloFichas() {
     let vigente = true;
     abrirDb()
       .then(async (abierta) => {
-        const t = await listarEtiquetas(abierta);
+        const [t, p] = await Promise.all([listarEtiquetas(abierta), preferencias(abierta)]);
         if (!vigente) return;
         setTemas(t);
+        // La dirección con que empiezo (Ajustes › Estudio); aquí la puedo cambiar solo por hoy.
+        setDireccion(p.direccion);
         setDb(abierta);
       })
       .catch(() => vigente && setFalloAbrir(true));
@@ -86,7 +95,7 @@ export function SoloFichas() {
         if (!vigente) return;
         const fichas = fichasDeNotas(notas, direccion);
         setLista((l) => ({
-          fichas: revuelto ? revolver(fichas) : fichas,
+          fichas: revuelto ? revolver(fichas) : porDominio(fichas),
           vuelta: (l?.vuelta ?? 0) + 1,
         }));
         setPasadas(0);
@@ -122,7 +131,8 @@ export function SoloFichas() {
 
   const empezarOtraVez = () => {
     setLista(
-      (l) => l && { fichas: revuelto ? revolver(l.fichas) : l.fichas, vuelta: l.vuelta + 1 },
+      (l) =>
+        l && { fichas: revuelto ? revolver(l.fichas) : porDominio(l.fichas), vuelta: l.vuelta + 1 },
     );
     setPasadas(0);
   };

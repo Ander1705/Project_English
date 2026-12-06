@@ -15,6 +15,7 @@ import {
   type EstadoRepaso,
 } from '../domain/srs';
 import { DIA, diaBogota, inicioDelDiaBogota } from '../domain/tiempo';
+import { preferencias } from './ajustes';
 import type { Db, SqlValue } from './database';
 
 export type Modo = 'sesion' | 'fichas';
@@ -35,7 +36,16 @@ export type FiltroNotas = {
   erroresDesde?: number;
 };
 
-export type NotaFicha = { id: string; en: string; es: string; example: string | null };
+// estabilidadR / estabilidadP: cuántos días aguanta sin repaso la ficha de reconocer (inglés
+// primero) y la de producir (español primero), según FSRS. 0 = nunca estudiada.
+export type NotaFicha = {
+  id: string;
+  en: string;
+  es: string;
+  example: string | null;
+  estabilidadR: number;
+  estabilidadP: number;
+};
 
 // El WHERE de un filtro, sobre la tabla notes (sin alias). Lo usan Solo fichas y el cuaderno.
 export function filtroSql(filtro: FiltroNotas): { where: string; params: SqlValue[] } {
@@ -84,7 +94,12 @@ export function filtroSql(filtro: FiltroNotas): { where: string; params: SqlValu
 export function listarNotas(db: Db, filtro: FiltroNotas = {}): Promise<NotaFicha[]> {
   const { where, params } = filtroSql(filtro);
   return db.getAllAsync<NotaFicha>(
-    `SELECT id, en, es, example FROM notes ${where} ORDER BY rowid`,
+    `SELECT id, en, es, example,
+      COALESCE((SELECT stability FROM cards WHERE note_id = notes.id AND direction = 'reconocer'), 0)
+        AS estabilidadR,
+      COALESCE((SELECT stability FROM cards WHERE note_id = notes.id AND direction = 'producir'), 0)
+        AS estabilidadP
+    FROM notes ${where} ORDER BY rowid`,
     params,
   );
 }
@@ -172,8 +187,13 @@ export async function guardarRepaso(
 export async function sesionDeHoy(
   db: Db,
   ahora: number,
-  ajustes: AjustesSesion = AJUSTES_SESION,
+  // Sin ajustes, las nuevas por día salen de Ajustes › Estudio (las pruebas pasan los suyos).
+  ajustes?: AjustesSesion,
 ): Promise<Sesion<FichaSesion>> {
+  const limites = ajustes ?? {
+    ...AJUSTES_SESION,
+    nuevasPorDia: (await preferencias(db)).nuevasPorDia,
+  };
   const inicio = inicioDelDiaBogota(ahora);
   const columnas = `SELECT c.id, c.note_id, c.direction, n.origin, n.stage, c.state, c.due,
       c.stability, c.last_review, n.rowid AS orden, n.en, n.es, n.example
@@ -191,7 +211,7 @@ export async function sesionDeHoy(
     WHERE c.state = 0 AND c.direction = 'reconocer'
     ORDER BY n.origin = 'base', n.rowid
     LIMIT ?`,
-    [ajustes.nuevasPorDia + 50],
+    [limites.nuevasPorDia + 50],
   );
   const candidatas = [...repasos, ...nuevas];
   // Cada ficha cuenta una vez aunque vuelva varias veces hoy. Nueva = reconocer que estaba sin estudiar;
@@ -208,7 +228,7 @@ export async function sesionDeHoy(
     nuevas: fila?.nuevas ?? 0,
     repasos: (fila?.total ?? 0) - (fila?.nuevas ?? 0),
   };
-  return armarSesion(candidatas, ajustes, hechas, ahora);
+  return armarSesion(candidatas, limites, hechas, ahora);
 }
 
 // Palabras que ya estudié (alguna de sus fichas se repasó), las que mejor sé primero. La IA las

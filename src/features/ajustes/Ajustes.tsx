@@ -14,10 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { necesitaInternet, paisDeVoz, type Voz } from '@/services/voces';
 import { callar, elegirVoz, hablar, vocesEnIngles, vozActual } from '@/services/voz';
+import { Boton } from '@/ui/Boton';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto, tiempos } from '@/ui/tokens';
+import { espacio, radios, tamanos, texto, tiempos } from '@/ui/tokens';
 
+import { AjustesEstudio } from './AjustesEstudio';
 import { AjustesIA } from './AjustesIA';
 
 const FRASE_DE_PRUEBA = 'Hello! Nice to meet you. How are you today?';
@@ -78,19 +80,6 @@ export function Ajustes() {
     Linking.sendIntent('com.android.settings.TTS_SETTINGS').catch(() => {});
   };
 
-  const botonTexto = (etiqueta: string, alTocar: () => void) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={alTocar}
-      style={({ pressed }) => [
-        styles.boton,
-        { borderColor: c.borde, backgroundColor: c.superficie },
-        pressed && styles.presionado,
-      ]}>
-      <Text style={[texto.boton, { color: c.acento }]}>{etiqueta}</Text>
-    </Pressable>
-  );
-
   let lista: ReactNode;
   if (fallo && !voces) {
     lista = (
@@ -98,7 +87,7 @@ export function Ajustes() {
         <Text style={[texto.cuerpo, { color: c.texto }]}>
           No pudimos leer las voces del celular.
         </Text>
-        {botonTexto('Reintentar', () => setBusquedas((n) => n + 1))}
+        <Boton etiqueta="Reintentar" onPress={() => setBusquedas((n) => n + 1)} />
       </View>
     );
   } else if (!voces) {
@@ -110,7 +99,7 @@ export function Ajustes() {
           Tu celular todavía no tiene voces en inglés. Instálalas con el botón de abajo y vuelve a
           buscar.
         </Text>
-        {botonTexto('Buscar otra vez', () => setBusquedas((n) => n + 1))}
+        <Boton etiqueta="Buscar otra vez" onPress={() => setBusquedas((n) => n + 1)} />
       </View>
     );
   } else {
@@ -185,6 +174,7 @@ export function Ajustes() {
     <SafeAreaView style={[styles.pantalla, { backgroundColor: c.fondo }]}>
       <Encabezado titulo="Ajustes" />
       <ScrollView contentContainerStyle={styles.contenido}>
+        <AjustesEstudio />
         <Text accessibilityRole="header" style={[texto.encabezado, { color: c.texto }]}>
           Voz en inglés
         </Text>
@@ -199,7 +189,7 @@ export function Ajustes() {
           ¿Quieres voces más naturales? En el celular entra a Texto a voz, toca el motor de Google,
           luego Instalar datos de voz, y descarga las de inglés.
         </Text>
-        {botonTexto('Abrir voces del celular', abrirVocesDelCelular)}
+        <Boton etiqueta="Abrir voces del celular" onPress={abrirVocesDelCelular} />
 
         <View style={[styles.separador, { backgroundColor: c.separador }]} />
         <AjustesIA />
@@ -223,13 +213,4 @@ const styles = StyleSheet.create({
   textos: { flex: 1, minWidth: 0 },
   separador: { height: StyleSheet.hairlineWidth, marginVertical: espacio[4] },
   aviso: { gap: espacio[3], paddingVertical: espacio[4] },
-  boton: {
-    minHeight: tamanos.toque,
-    borderRadius: radios.boton,
-    borderWidth: 1,
-    paddingHorizontal: espacio[5],
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import { DIA, MINUTO } from '../domain/tiempo';
-import { MIGRATIONS, migrate, transaccionesEnFila, type Db } from './database';
+import { guardarPreferencia, preferencias } from './ajustes';
+import { guardarAjuste, MIGRATIONS, migrate, transaccionesEnFila, type Db } from './database';
 import { crearDbPrueba } from './dbPrueba';
 import { erroresDeNota, guardarError } from './errores';
 import {
@@ -97,9 +98,20 @@ test('listarNotas filtra por tema y por difíciles', async () => {
   expect(await listarNotas(db, { soloDificiles: true })).toEqual([]);
   await db.runAsync('UPDATE cards SET lapses = 2 WHERE id = ?', [`${idDelMazo('door')}:r`]);
   expect(await listarNotas(db, { soloDificiles: true })).toEqual([
-    { id: idDelMazo('door'), en: 'door', es: 'puerta', example: null },
+    {
+      id: idDelMazo('door'),
+      en: 'door',
+      es: 'puerta',
+      example: null,
+      estabilidadR: 0,
+      estabilidadP: 0,
+    },
   ]);
   expect(await listarNotas(db, { nivel: 'A2' })).toEqual([]);
+  // Trae cuántos días aguanta cada ficha, para que Solo fichas deje al final las que domino.
+  await db.runAsync('UPDATE cards SET stability = 25 WHERE id = ?', [`${idDelMazo('door')}:p`]);
+  const [puerta] = await listarNotas(db, { soloDificiles: true });
+  expect([puerta?.estabilidadR, puerta?.estabilidadP]).toEqual([0, 25]);
 });
 
 test('Mis errores: las que respondí Otra vez desde una fecha', async () => {
@@ -235,6 +247,36 @@ test('la sesión de hoy descuenta lo que ya hice y trae de vuelta lo que estoy a
   // Lo de Solo fichas no gasta el cupo de la sesión.
   await guardarRepaso(db, door, 'bien', 'fichas', ahora + 12 * MINUTO);
   expect(await ids(ahora + 12 * MINUTO)).toEqual([kitchen, `${idDelMazo('bread')}:r`]);
+});
+
+test('los ajustes de estudio se guardan, y lo que no sirve vuelve al valor de siempre', async () => {
+  const db = await dbSembrada();
+  expect(await preferencias(db)).toEqual({
+    nuevasPorDia: 8,
+    direccion: 'enEs',
+    tema: 'sistema',
+    movimiento: 'sistema',
+  });
+  await guardarPreferencia(db, 'nuevasPorDia', 1);
+  await guardarPreferencia(db, 'direccion', 'mezclado');
+  await guardarPreferencia(db, 'tema', 'oscuro');
+  await guardarPreferencia(db, 'movimiento', 'reducido');
+  expect(await preferencias(db)).toEqual({
+    nuevasPorDia: 1,
+    direccion: 'mezclado',
+    tema: 'oscuro',
+    movimiento: 'reducido',
+  });
+  // La sesión de hoy usa el número guardado si no le paso otro.
+  expect((await sesionDeHoy(db, ahora)).fichas).toHaveLength(1);
+  for (const [llave, valor] of [
+    ['nuevas_por_dia', '99'],
+    ['nuevas_por_dia', '2.5'],
+    ['tema', 'rosado'],
+  ] as const) {
+    await guardarAjuste(db, llave, valor);
+  }
+  expect(await preferencias(db)).toMatchObject({ nuevasPorDia: 8, tema: 'sistema' });
 });
 
 test('dos respuestas al mismo tiempo se guardan las dos, aunque antes falle otra', async () => {

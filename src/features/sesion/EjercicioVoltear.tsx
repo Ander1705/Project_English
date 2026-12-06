@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
-  useReducedMotion,
   useSharedValue,
   withSpring,
+  ReduceMotion,
   withTiming,
 } from 'react-native-reanimated';
 
@@ -16,6 +16,7 @@ import { useTema } from '@/ui/tema';
 import { espacio, resortes, texto, tiempos } from '@/ui/tokens';
 
 import { Calificar } from './Calificar';
+import { useMovimientoReducido } from '@/ui/movimiento';
 
 type Props = {
   ficha: FichaSesion;
@@ -30,7 +31,7 @@ type Props = {
 // Pienso la respuesta, toco la ficha, se voltea y califico qué tan bien me la sabía.
 export function EjercicioVoltear({ ficha, tipo, ancho, alto, ocupado, onCalificar }: Props) {
   const { c } = useTema();
-  const reducir = useReducedMotion();
+  const reducir = useMovimientoReducido();
   const giro = useSharedValue(0);
   const [volteada, setVolteada] = useState(false);
 
@@ -42,7 +43,9 @@ export function EjercicioVoltear({ ficha, tipo, ancho, alto, ocupado, onCalifica
     if (volteada) return;
     setVolteada(true);
     giro.set(
-      reducir ? withTiming(1, { duration: tiempos.normal }) : withSpring(1, resortes.volteo),
+      reducir
+        ? withTiming(1, { duration: tiempos.normal, reduceMotion: ReduceMotion.Never })
+        : withSpring(1, resortes.volteo),
     );
   };
 
