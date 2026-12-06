@@ -10,7 +10,7 @@ import { abrirDb } from '@/data/db';
 import { guardarRepaso, listarEtiquetas, listarNotas, type Etiqueta } from '@/data/fichas';
 import { CardStack, type Lado } from '@/ui/CardStack';
 import { useTema } from '@/ui/tema';
-import { espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
 
 import { fichasDeNotas, type Direccion, type FichaSolo } from './fichasDeNotas';
 
@@ -73,7 +73,8 @@ export function SoloFichas() {
     return () => {
       vigente = false;
     };
-  }, [db, filtro, direccion]);
+    // reintentos: si leer la lista falló, Reintentar debe volver a pedirla.
+  }, [db, filtro, direccion, reintentos]);
 
   // Al salir de la pantalla se calla la voz.
   useEffect(() => () => void Speech.stop(), []);
@@ -309,5 +310,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   conBorde: { borderWidth: 1 },
-  presionado: { transform: [{ scale: 0.97 }] },
+  presionado: { transform: [{ scale: escalaPresion }] },
 });

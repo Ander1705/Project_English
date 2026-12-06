@@ -119,6 +119,9 @@ export const radios = { icono: 10, boton: 14, tarjeta: 18, ficha: 26, pildora: 9
 
 export const tamanos = { toque: 48, botonIcono: 48, botonGrande: 52 };
 
+// Cuánto se encoge un botón mientras se presiona.
+export const escalaPresion = 0.97;
+
 // Resortes para Reanimated (withSpring): qué tanto rebota (1 = nada) y su duración "percibida";
 // Reanimated tarda en asentarse 1,5 veces esa duración (500 → ~750 ms).
 export const resortes = {

@@ -8,7 +8,7 @@ import { abrirDb } from '@/data/db';
 import { contarNotas } from '@/data/fichas';
 import { Cartulina } from '@/ui/Cartulina';
 import { useTema } from '@/ui/tema';
-import { espacio, resortes, texto } from '@/ui/tokens';
+import { escalaPresion, espacio, resortes, texto } from '@/ui/tokens';
 
 const entrada = FadeInDown.springify(resortes.entrada.duration).dampingRatio(
   resortes.entrada.dampingRatio,
@@ -55,5 +55,5 @@ export default function Inicio() {
 
 const styles = StyleSheet.create({
   pantalla: { flex: 1, padding: espacio[5], paddingTop: espacio[6], gap: espacio[4] },
-  presionado: { transform: [{ scale: 0.97 }] },
+  presionado: { transform: [{ scale: escalaPresion }] },
 });

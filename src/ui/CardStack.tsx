@@ -24,7 +24,17 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { type CaraFicha, Flashcard } from './Flashcard';
 import { useTema } from './tema';
-import { deslizar, espacio, pila, radios, resortes, tamanos, texto, tiempos } from './tokens';
+import {
+  deslizar,
+  escalaPresion,
+  espacio,
+  pila,
+  radios,
+  resortes,
+  tamanos,
+  texto,
+  tiempos,
+} from './tokens';
 
 export type { CaraFicha } from './Flashcard';
 export type DatosFicha = { id: string; frente: CaraFicha; reverso: CaraFicha };
@@ -50,7 +60,6 @@ const FRACCION_ALTO_PANTALLA = 0.55;
 const ACTIVACION_PAN_X = 10;
 const FACTOR_SALIDA = 1.5;
 const ESCALA_PULSO = 0.97;
-const ESCALA_PRESION = 0.97;
 
 function iniciarSalidaUI(
   lado: Lado,
@@ -695,7 +704,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   botonPresionado: {
-    transform: [{ scale: ESCALA_PRESION }],
+    transform: [{ scale: escalaPresion }],
   },
   textoBoton: {
     textAlign: 'center',
