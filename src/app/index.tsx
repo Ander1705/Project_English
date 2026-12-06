@@ -1,17 +1,37 @@
-import { StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-// Pantalla provisional: se reemplaza por Inicio cuando se apruebe la dirección visual.
+import { Cartulina } from '@/ui/Cartulina';
+import { useTema } from '@/ui/tema';
+import { espacio, margenFicha, renglon, texto } from '@/ui/tokens';
+
+// Pantalla provisional de la Fase 0: muestra la dirección Cartulina hasta que exista Inicio.
 export default function Inicio() {
-  const oscuro = useColorScheme() === 'dark';
+  const { c } = useTema();
   return (
-    <View style={[styles.contenedor, { backgroundColor: oscuro ? '#000' : '#fff' }]}>
-      <Text style={[styles.titulo, { color: oscuro ? '#fff' : '#000' }]}>Eco</Text>
-      <Text style={{ color: oscuro ? '#aaa' : '#555' }}>Escucha, repite, recuerda.</Text>
-    </View>
+    <SafeAreaView style={[styles.pantalla, { backgroundColor: c.fondo }]}>
+      <Text style={[texto.titulo, { color: c.texto }]}>Eco</Text>
+      <Animated.View entering={FadeInDown.springify()}>
+        <Cartulina style={styles.ficha}>
+          <Text style={[texto.etiqueta, styles.idioma, { color: c.textoSuave }]}>Inglés</Text>
+          <Text style={[texto.palabraGrande, styles.palabra, { color: c.texto }]}>echo</Text>
+          <Text style={[texto.cuerpo, styles.renglon, { color: c.textoSuave }]}>eco</Text>
+          <Text style={[texto.ejemplo, { color: c.texto }]}>Listen, repeat, remember.</Text>
+          <Text style={[texto.cuerpo, styles.renglon, { color: c.textoSuave }]}>
+            Escucha, repite, recuerda.
+          </Text>
+        </Cartulina>
+      </Animated.View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  contenedor: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  titulo: { fontSize: 48, fontWeight: '700' },
+  pantalla: { flex: 1, paddingHorizontal: espacio[5], paddingTop: espacio[6], gap: espacio[5] },
+  // La etiqueta va encima del margen rojo y el texto empieza justo debajo, sobre los renglones.
+  ficha: { paddingTop: espacio[4], paddingBottom: espacio[6], paddingHorizontal: espacio[6] },
+  idioma: { marginBottom: margenFicha - espacio[4] - texto.etiqueta.lineHeight },
+  palabra: { lineHeight: renglon * 2 },
+  renglon: { lineHeight: renglon },
 });
