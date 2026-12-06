@@ -12,6 +12,7 @@ import { useTema } from './tema';
 import { espacio, margenFicha, radios, renglon } from './tokens';
 
 // Se dibujan siempre estos renglones y el papel recorta los que sobran: así no hay que medir la ficha.
+// shortcut: una cartulina de más de ~960 dp queda sin renglones abajo; subir el número si se necesita una así.
 const RENGLONES = 30;
 
 // boxShadow no se dibuja antes de Android 9: ahí un borde fino separa la ficha del fondo.

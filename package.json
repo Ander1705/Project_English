@@ -51,8 +51,7 @@
       "**/*.test.ts",
       "**/*.test.tsx"
     ],
-    "globalSetup": "<rootDir>/jest.global-setup.js",
-    "passWithNoTests": true
+    "globalSetup": "<rootDir>/jest.global-setup.js"
   },
   "private": true
 }
