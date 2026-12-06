@@ -1,13 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorIA, MENSAJES, pedirIA, PROVEEDORES } from '@/ai';
 import { probar } from '@/ai/prompts/probar';
@@ -15,11 +7,12 @@ import type { IdProveedor } from '@/ai/tipos';
 import { guardarAjuste } from '@/data/database';
 import { abrirDb } from '@/data/db';
 import { ajustesIA, gastoDelMes } from '@/data/ia';
-import { consultasPorTope, esGratis, estadoTope, formatoCop, miles } from '@/domain/cost';
+import { aNumero, consultasPorTope, esGratis, estadoTope, formatoCop, miles } from '@/domain/cost';
 import { borrarClave, guardarClave, leerClave } from '@/services/claves';
 import { Chip } from '@/ui/Chip';
+import { Boton } from '@/ui/Boton';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { espacio, radios, tamanos, texto } from '@/ui/tokens';
 
 type Prueba =
   { estado: 'probando' } | { estado: 'listo'; texto: string; detalle?: string; bien: boolean };
@@ -47,9 +40,6 @@ const CLAVES: Partial<
     url: 'https://platform.claude.com/settings/keys',
   },
 };
-
-// "2.000" o "3200,5" → número. NaN si no es un número.
-const aNumero = (valor: string) => Number(valor.replace(/\./g, '').replace(',', '.'));
 
 // Ajustes › Inteligencia artificial: proveedor, clave (cifrada), probar conexión y gasto del mes.
 export function AjustesIA() {
@@ -129,21 +119,6 @@ export function AjustesIA() {
       .finally(releer);
   };
 
-  const boton = (etiqueta: string, alTocar: () => void, principal = false) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={alTocar}
-      style={({ pressed }) => [
-        styles.boton,
-        principal
-          ? { backgroundColor: c.acento, borderColor: c.acento }
-          : { backgroundColor: c.superficie, borderColor: c.borde },
-        pressed && styles.presionado,
-      ]}>
-      <Text style={[texto.boton, { color: principal ? c.sobreAcento : c.acento }]}>{etiqueta}</Text>
-    </Pressable>
-  );
-
   const entrada = (props: {
     etiqueta: string;
     valor: string;
@@ -213,7 +188,7 @@ export function AjustesIA() {
             <Text style={[texto.cuerpo, styles.flex, { color: c.texto }]}>
               {`Clave guardada, termina en ${final}.`}
             </Text>
-            {boton('Borrar', () => guardar(() => borrarClave(id)))}
+            <Boton etiqueta="Borrar" onPress={() => guardar(() => borrarClave(id))} />
           </View>
         ) : (
           <>
@@ -229,16 +204,17 @@ export function AjustesIA() {
               {`${datosClave.ayuda} Queda cifrada en tu celular y solo se usa para hablar con la IA.`}
             </Text>
             <View style={styles.fila}>
-              {boton('Guardar clave', guardarLaClave, true)}
-              {boton(datosClave.sitio, () => {
-                Linking.openURL(datosClave.url).catch(() => {});
-              })}
+              <Boton etiqueta="Guardar clave" onPress={guardarLaClave} principal />
+              <Boton
+                etiqueta={datosClave.sitio}
+                onPress={() => void Linking.openURL(datosClave.url).catch(() => {})}
+              />
             </View>
           </>
         )
       ) : null}
 
-      {boton('Probar conexión', probarConexion)}
+      <Boton etiqueta="Probar conexión" onPress={probarConexion} />
       {prueba?.estado === 'probando' ? <ActivityIndicator color={c.acento} /> : null}
       {prueba?.estado === 'listo' ? (
         <Text
@@ -256,7 +232,7 @@ export function AjustesIA() {
       {gasto ? (
         <Text style={[texto.cuerpo, { color: c.texto }]}>
           {pago
-            ? `Este mes: ${formatoCop(gasto.cop)} de ${formatoCop(aNumero(tope))} COP.`
+            ? `Este mes: ${formatoCop(gasto.cop)} de ${formatoCop(aNumero(tope) || 0)} COP.`
             : `Este mes: ${gasto.llamadas} ${gasto.llamadas === 1 ? 'consulta' : 'consultas'}, ${formatoCop(gasto.cop)} COP. ${proveedor.nombre} no cobra.`}
         </Text>
       ) : null}
@@ -314,13 +290,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: espacio[4],
   },
-  boton: {
-    minHeight: tamanos.toque,
-    borderRadius: radios.boton,
-    borderWidth: 1,
-    paddingHorizontal: espacio[5],
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

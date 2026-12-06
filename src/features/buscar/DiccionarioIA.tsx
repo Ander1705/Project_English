@@ -7,8 +7,9 @@ import { ErrorIA, MENSAJES, pedirIA } from '@/ai';
 import { explicar, type Explicacion, type Significado } from '@/ai/prompts/explicar';
 import { hablar } from '@/services/voz';
 import { BotonEscuchar } from '@/ui/BotonEscuchar';
+import { Boton } from '@/ui/Boton';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
+import { espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
 
 type Estado =
   | { fase: 'quieto' }
@@ -36,19 +37,6 @@ export function DiccionarioIA({ texto: buscado }: { texto: string }) {
     );
   };
 
-  const boton = (etiqueta: string, alTocar: () => void) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={alTocar}
-      style={({ pressed }) => [
-        styles.boton,
-        { backgroundColor: c.superficie, borderColor: c.borde },
-        pressed && styles.presionado,
-      ]}>
-      <Text style={[texto.boton, { color: c.acento }]}>{etiqueta}</Text>
-    </Pressable>
-  );
-
   const guardar = (s: Significado) =>
     router.push({
       pathname: '/nota',
@@ -65,7 +53,7 @@ export function DiccionarioIA({ texto: buscado }: { texto: string }) {
     return (
       <View style={styles.bloque}>
         {titulo}
-        {boton('Ver todos sus significados', consultar)}
+        <Boton etiqueta="Ver todos sus significados" onPress={consultar} />
         <Text style={[texto.nota, { color: c.textoSuave }]}>
           La IA te dice qué significa según el contexto, cuándo se usa y te da ejemplos.
         </Text>
@@ -90,9 +78,11 @@ export function DiccionarioIA({ texto: buscado }: { texto: string }) {
         <Text accessibilityLiveRegion="polite" style={[texto.cuerpo, { color: c.texto }]}>
           {estado.error?.message ?? MENSAJES.red}
         </Text>
-        {sinClave
-          ? boton('Ir a Ajustes', () => router.push('/ajustes'))
-          : boton('Intentar otra vez', consultar)}
+        {sinClave ? (
+          <Boton etiqueta="Ir a Ajustes" onPress={() => router.push('/ajustes')} />
+        ) : (
+          <Boton etiqueta="Intentar otra vez" onPress={consultar} />
+        )}
       </View>
     );
   }
@@ -145,13 +135,4 @@ const styles = StyleSheet.create({
   tarjeta: { borderRadius: radios.tarjeta, borderWidth: 1, padding: espacio[4], gap: espacio[2] },
   ejemplo: { paddingTop: espacio[1] },
   enlace: { minHeight: tamanos.toque, justifyContent: 'center' },
-  boton: {
-    minHeight: tamanos.toque,
-    borderRadius: radios.boton,
-    borderWidth: 1,
-    paddingHorizontal: espacio[5],
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

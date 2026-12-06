@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -29,9 +28,10 @@ import { reencolar } from '@/domain/session';
 import type { Calificacion } from '@/domain/srs';
 import { callar } from '@/services/voz';
 import { Cartulina } from '@/ui/Cartulina';
+import { Boton } from '@/ui/Boton';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
+import { espacio, resortes, texto, tiempos } from '@/ui/tokens';
 
 import { EjercicioEscribir } from './EjercicioEscribir';
 import { EjercicioVoltear } from './EjercicioVoltear';
@@ -183,27 +183,12 @@ export function Sesion() {
     setOcupado(false);
   };
 
-  const boton = (etiqueta: string, alTocar: () => void, principal: boolean) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={alTocar}
-      style={({ pressed }) => [
-        styles.boton,
-        principal
-          ? { backgroundColor: c.acento }
-          : { backgroundColor: c.superficie, borderColor: c.borde, borderWidth: 1 },
-        pressed && styles.presionado,
-      ]}>
-      <Text style={[texto.boton, { color: principal ? c.sobreAcento : c.acento }]}>{etiqueta}</Text>
-    </Pressable>
-  );
-
   let contenido: ReactNode;
   if (fallo) {
     contenido = (
       <View style={styles.aviso}>
         <Text style={[texto.cuerpo, { color: c.texto }]}>No pudimos preparar tu sesión.</Text>
-        {boton('Volver', () => router.back(), true)}
+        <Boton etiqueta="Volver" onPress={() => router.back()} principal grande />
       </View>
     );
   } else if (!cola || !zona) {
@@ -218,7 +203,12 @@ export function Sesion() {
           Ya repasaste lo de hoy y viste tus palabras nuevas. Si quieres seguir, repasa con Solo
           fichas.
         </Text>
-        {boton('Ir a Solo fichas', () => router.replace('/fichas'), true)}
+        <Boton
+          etiqueta="Ir a Solo fichas"
+          onPress={() => router.replace('/fichas')}
+          principal
+          grande
+        />
       </View>
     );
   } else if (terminada) {
@@ -249,7 +239,7 @@ export function Sesion() {
             </Text>
           ) : null}
         </Cartulina>
-        {boton('Volver al inicio', () => router.back(), true)}
+        <Boton etiqueta="Volver al inicio" onPress={() => router.back()} principal grande />
       </Animated.View>
     );
   } else if (actual) {
@@ -338,12 +328,4 @@ const styles = StyleSheet.create({
   resumen: { alignItems: 'center', gap: espacio[5] },
   aviso: { alignItems: 'center', gap: espacio[4], paddingHorizontal: espacio[4] },
   centrado: { textAlign: 'center' },
-  boton: {
-    minHeight: tamanos.botonGrande,
-    borderRadius: radios.boton,
-    paddingHorizontal: espacio[6],
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

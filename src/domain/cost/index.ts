@@ -43,3 +43,9 @@ export function miles(valor: number): string {
 }
 
 export const formatoCop = (valor: number) => `$${miles(valor)}`;
+
+// Lo que escribo en Ajustes, al estilo colombiano: "2.000" → 2000, "3200,5" → 3200,5.
+// NaN si no es un número o está vacío (vacío no es 0: un tope de 0 bloquearía la IA de pago).
+export function aNumero(valor: string): number {
+  return valor.trim() === '' ? NaN : Number(valor.replace(/\./g, '').replace(',', '.'));
+}

@@ -1,5 +1,5 @@
 import { inicioDelMesBogota } from '../tiempo';
-import { consultasPorTope, costoUsd, esGratis, estadoTope, formatoCop } from '.';
+import { aNumero, consultasPorTope, costoUsd, esGratis, estadoTope, formatoCop } from '.';
 
 test('tokens → dólares según el precio por millón', () => {
   expect(costoUsd({ entrada: 1_000_000, salida: 0 }, { entrada: 1, salida: 5 })).toBe(1);
@@ -35,4 +35,12 @@ test('el mes empieza a medianoche de Bogotá', () => {
   // 1 de diciembre, 3 a. m. en UTC = 30 de noviembre, 10 p. m. en Bogotá: todavía es noviembre.
   expect(inicioDelMesBogota(Date.UTC(2026, 11, 1, 3))).toBe(Date.UTC(2026, 10, 1, 5));
   expect(inicioDelMesBogota(Date.UTC(2026, 11, 6, 15))).toBe(Date.UTC(2026, 11, 1, 5));
+});
+
+test('los pesos que escribo en Ajustes, al estilo colombiano; vacío no cuenta como 0', () => {
+  expect(aNumero('2.000')).toBe(2000);
+  expect(aNumero('3200,5')).toBe(3200.5);
+  expect(aNumero(' 1500 ')).toBe(1500);
+  expect(aNumero('')).toBeNaN();
+  expect(aNumero('dos mil')).toBeNaN();
 });

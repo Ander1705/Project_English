@@ -19,9 +19,10 @@ import { agregarNota, buscarRepetida, indiceDeTemas } from '@/data/notas';
 import { sugerirTemas } from '@/domain/temas';
 import { conseguirFoto, type Foto } from '@/services/foto';
 import { Chip } from '@/ui/Chip';
+import { Boton } from '@/ui/Boton';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
+import { escalaPresion, espacio, radios, resortes, texto, tiempos } from '@/ui/tokens';
 
 type Opcion = Lectura & { repetida: boolean };
 
@@ -42,7 +43,7 @@ const actual = (p: Leida) => p.opciones[p.elegida]!;
 type Estado =
   | { fase: 'inicio'; aviso?: string }
   | { fase: 'leyendo' }
-  | { fase: 'lista'; palabras: Leida[] }
+  | { fase: 'lista'; palabras: Leida[]; aviso?: string }
   | { fase: 'error'; error: ErrorIA | null }
   | { fase: 'guardado'; cuantas: number };
 
@@ -86,11 +87,14 @@ export function FotoCuaderno() {
   };
 
   const tomar = async (origen: 'camara' | 'galeria') => {
-    const f = await conseguirFoto(origen).catch(() => null);
-    if (f === 'sin-permiso') {
+    const f = await conseguirFoto(origen).catch(() => 'fallo' as const);
+    if (f === 'sin-permiso' || f === 'fallo') {
       setEstado({
         fase: 'inicio',
-        aviso: 'Para tomar la foto, permite usar la cámara en los ajustes del celular.',
+        aviso:
+          f === 'fallo'
+            ? 'No se pudo abrir esa foto. Prueba con otra.'
+            : 'Para tomar la foto, permite usar la cámara en los ajustes del celular.',
       });
       return;
     }
@@ -119,6 +123,7 @@ export function FotoCuaderno() {
     const elegidas = palabras.filter((p) => p.marcada);
     if (elegidas.length === 0) return;
     setGuardando(true);
+    let guardadas = 0;
     try {
       const db = await abrirDb();
       const indice = await indiceDeTemas(db);
@@ -138,34 +143,36 @@ export function FotoCuaderno() {
           },
           Date.now(),
         );
+        guardadas += 1;
       }
-      setEstado({ fase: 'guardado', cuantas: elegidas.length });
+      setEstado({ fase: 'guardado', cuantas: guardadas });
     } catch {
-      setEstado({ fase: 'error', error: null });
+      // Las que alcanzaron a guardarse quedan como "ya está en tu cuaderno": reintentar no las repite.
+      const hechas = new Set(elegidas.slice(0, guardadas));
+      setEstado({
+        fase: 'lista',
+        aviso: 'No se pudieron guardar todas. Intenta otra vez.',
+        palabras: palabras.map((p) =>
+          hechas.has(p)
+            ? {
+                ...p,
+                marcada: false,
+                opciones: p.opciones.map((o, k) =>
+                  k === p.elegida ? { ...o, repetida: true } : o,
+                ),
+              }
+            : p,
+        ),
+      });
     } finally {
       setGuardando(false);
     }
   };
 
-  const boton = (etiqueta: string, alTocar: () => void, principal = false) => (
-    <Pressable
-      accessibilityRole="button"
-      onPress={alTocar}
-      style={({ pressed }) => [
-        styles.boton,
-        principal
-          ? { backgroundColor: c.acento }
-          : { backgroundColor: c.superficie, borderColor: c.borde, borderWidth: 1 },
-        pressed && styles.presionado,
-      ]}>
-      <Text style={[texto.boton, { color: principal ? c.sobreAcento : c.acento }]}>{etiqueta}</Text>
-    </Pressable>
-  );
-
   const elegirFoto = (
     <>
-      {boton('Tomar foto', () => void tomar('camara'), true)}
-      {boton('Elegir de la galería', () => void tomar('galeria'))}
+      <Boton etiqueta="Tomar foto" onPress={() => void tomar('camara')} principal grande />
+      <Boton etiqueta="Elegir de la galería" onPress={() => void tomar('galeria')} grande />
     </>
   );
 
@@ -202,12 +209,12 @@ export function FotoCuaderno() {
         <Text accessibilityLiveRegion="polite" style={[texto.cuerpo, { color: c.texto }]}>
           {estado.error?.message ?? MENSAJES.red}
         </Text>
-        {sinClave
-          ? boton('Ir a Ajustes', () => router.push('/ajustes'), true)
-          : foto
-            ? boton('Intentar otra vez', () => void leer(foto), true)
-            : null}
-        {boton('Otra foto', () => setEstado({ fase: 'inicio' }))}
+        {sinClave ? (
+          <Boton etiqueta="Ir a Ajustes" onPress={() => router.push('/ajustes')} principal grande />
+        ) : foto ? (
+          <Boton etiqueta="Intentar otra vez" onPress={() => void leer(foto)} principal grande />
+        ) : null}
+        <Boton etiqueta="Otra foto" onPress={() => setEstado({ fase: 'inicio' })} grande />
       </>
     );
   } else if (estado.fase === 'guardado') {
@@ -218,8 +225,8 @@ export function FotoCuaderno() {
             ? 'Guardaste 1 palabra en tu cuaderno.'
             : `Guardaste ${estado.cuantas} palabras en tu cuaderno.`}
         </Text>
-        {boton('Ver mi cuaderno', () => router.back(), true)}
-        {boton('Otra foto', () => setEstado({ fase: 'inicio' }))}
+        <Boton etiqueta="Ver mi cuaderno" onPress={() => router.back()} principal grande />
+        <Boton etiqueta="Otra foto" onPress={() => setEstado({ fase: 'inicio' })} grande />
       </>
     );
   } else {
@@ -317,25 +324,25 @@ export function FotoCuaderno() {
               </Animated.View>
             );
           })}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: marcadas === 0 || guardando, busy: guardando }}
-            disabled={marcadas === 0 || guardando}
-            onPress={() => void guardar(palabras)}
-            style={({ pressed }) => [
-              styles.boton,
-              { backgroundColor: marcadas > 0 ? c.acento : c.pista },
-              pressed && styles.presionado,
-            ]}>
-            <Text style={[texto.boton, { color: marcadas > 0 ? c.sobreAcento : c.textoSuave }]}>
-              {guardando
+          {estado.aviso ? (
+            <Text accessibilityLiveRegion="polite" style={[texto.nota, { color: c.otraVez }]}>
+              {estado.aviso}
+            </Text>
+          ) : null}
+          <Boton
+            etiqueta={
+              guardando
                 ? 'Guardando…'
                 : marcadas === 1
                   ? 'Guardar 1 palabra'
-                  : `Guardar ${marcadas} palabras`}
-            </Text>
-          </Pressable>
-          {boton('Otra foto', () => setEstado({ fase: 'inicio' }))}
+                  : `Guardar ${marcadas} palabras`
+            }
+            onPress={() => void guardar(palabras)}
+            principal
+            grande
+            desactivado={marcadas === 0 || guardando}
+          />
+          <Boton etiqueta="Otra foto" onPress={() => setEstado({ fase: 'inicio' })} grande />
         </>
       );
   }
@@ -367,12 +374,5 @@ const styles = StyleSheet.create({
   tarjeta: { borderRadius: radios.tarjeta, borderWidth: 1, padding: espacio[4], gap: espacio[2] },
   toque: { gap: espacio[1] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio[2] },
-  boton: {
-    minHeight: tamanos.botonGrande,
-    borderRadius: radios.boton,
-    paddingHorizontal: espacio[5],
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   presionado: { transform: [{ scale: escalaPresion }] },
 });
