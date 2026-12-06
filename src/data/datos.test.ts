@@ -135,24 +135,24 @@ test('en la sesión, dos aciertos en días distintos suben la palabra; en Solo f
   const r = `${idDelMazo('kitchen')}:r`;
   const p = `${idDelMazo('kitchen')}:p`;
   await guardarRepaso(db, r, 'bien', 'fichas', ahora);
-  expect(await guardarRepaso(db, r, 'bien', 'fichas', ahora + DIA)).toEqual({
+  expect(await guardarRepaso(db, r, 'bien', 'fichas', ahora + DIA)).toMatchObject({
     antes: 1,
     despues: 1,
   });
-  expect(await guardarRepaso(db, r, 'bien', 'sesion', ahora + 2 * DIA)).toEqual({
+  expect(await guardarRepaso(db, r, 'bien', 'sesion', ahora + 2 * DIA)).toMatchObject({
     antes: 1,
     despues: 1,
   });
-  expect(await guardarRepaso(db, r, 'facil', 'sesion', ahora + 3 * DIA)).toEqual({
+  expect(await guardarRepaso(db, r, 'facil', 'sesion', ahora + 3 * DIA)).toMatchObject({
     antes: 1,
     despues: 2,
   });
   // Desde la etapa 2 la escalera la mueve la ficha español → inglés, no la de reconocer.
-  expect(await guardarRepaso(db, r, 'otraVez', 'sesion', ahora + 4 * DIA)).toEqual({
+  expect(await guardarRepaso(db, r, 'otraVez', 'sesion', ahora + 4 * DIA)).toMatchObject({
     antes: 2,
     despues: 2,
   });
-  expect(await guardarRepaso(db, p, 'otraVez', 'sesion', ahora + 4 * DIA)).toEqual({
+  expect(await guardarRepaso(db, p, 'otraVez', 'sesion', ahora + 4 * DIA)).toMatchObject({
     antes: 2,
     despues: 1,
   });

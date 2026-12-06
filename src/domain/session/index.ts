@@ -1,4 +1,4 @@
-import { DIA, inicioDelDiaBogota } from '../tiempo';
+import { DIA, MINUTO, inicioDelDiaBogota } from '../tiempo';
 
 export type Direccion = 'reconocer' | 'producir';
 export type Origen = 'base' | 'cuaderno' | 'ia';
@@ -25,21 +25,21 @@ export const AJUSTES_SESION: AjustesSesion = { nuevasPorDia: 8, maxRepasos: 60 }
 export type HechasHoy = { nuevas: number; repasos: number };
 
 // atrasadas: repasos que tocaban pero no cupieron hoy; esperan a los días siguientes.
-export type Sesion = { fichas: Candidata[]; atrasadas: number };
+export type Sesion<T extends Candidata = Candidata> = { fichas: T[]; atrasadas: number };
 
 // Arma la sesión del día: primero los repasos (los que estoy más cerca de olvidar),
 // luego las palabras nuevas (las de clase antes que las del mazo base).
-export function armarSesion(
-  candidatas: Candidata[],
+export function armarSesion<T extends Candidata>(
+  candidatas: T[],
   ajustes: AjustesSesion,
   hechas: HechasHoy,
   ahora: number,
-): Sesion {
+): Sesion<T> {
   const vistas = new Set<string>();
   const manana = inicioDelDiaBogota(ahora) + DIA;
   // Un repaso que vence hoy sale hoy, sea a la hora que sea: si no, estudiar a las 7 de la noche
   // lo que vence a las 8 lo correría un día entero. Las que estoy aprendiendo sí van por minutos.
-  const vence = (c: Candidata) => (c.state === 2 ? c.due < manana : c.due <= ahora);
+  const vence = (c: T) => (c.state === 2 ? c.due < manana : c.due <= ahora);
 
   const vencidas = candidatas
     .filter((c) => c.state !== 0 && vence(c))
@@ -72,8 +72,8 @@ function riesgo(c: Candidata, ahora: number): number {
 }
 
 // Una sola ficha por palabra en la sesión: si tocan inglés → español y español → inglés, sale la primera.
-function unaPorPalabra(lista: Candidata[], cupo: number, vistas: Set<string>): Candidata[] {
-  const elegidas: Candidata[] = [];
+function unaPorPalabra<T extends Candidata>(lista: T[], cupo: number, vistas: Set<string>): T[] {
+  const elegidas: T[] = [];
   for (const c of lista) {
     if (elegidas.length >= cupo) break;
     if (vistas.has(c.note_id)) continue;
@@ -81,4 +81,12 @@ function unaPorPalabra(lista: Candidata[], cupo: number, vistas: Set<string>): C
     elegidas.push(c);
   }
   return elegidas;
+}
+
+// Las que estoy aprendiendo vuelven en minutos (1 o 10): si es antes de 20, se repiten al final
+// de esta misma sesión en vez de esperar a que la abra otra vez.
+export const VENTANA_REPETIR = 20 * MINUTO;
+
+export function reencolar<T extends Candidata>(cola: T[], respondida: T, ahora: number): T[] {
+  return respondida.due - ahora <= VENTANA_REPETIR ? [...cola, respondida] : cola;
 }

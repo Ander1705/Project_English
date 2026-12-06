@@ -1,4 +1,4 @@
-import { formas, palabras } from '../texto';
+import { formas, palabras, RELLENO } from '../texto';
 
 // Sugerir el tema de una palabra o frase nueva sin IA: se busca entre las que ya tienen tema
 // ("carro" está en Transporte, así que "Lavo el carro" también va a Transporte) y unas reglas
@@ -21,18 +21,6 @@ export const TEMAS_GRAMATICA = {
   presenteSimple: 'Presente simple',
   presenteContinuo: 'Presente continuo',
 };
-
-// Palabras que salen en casi cualquier frase: no dicen de qué tema es.
-const RELLENO = new Set(
-  (
-    'i you he she it we they me him us them my your his her its our their this that these those ' +
-    'a an the and or but to of in on at by for from with is am are was were be do does not no ' +
-    "what where who when why how which i'm you're he's she's it's we're they're isn't aren't " +
-    'yo tu el ella nosotros ellos ellas mi mis tus su sus un una unos unas la las lo los al del de ' +
-    'en y o a con por para que es son esta estan soy estoy eres estas estamos somos me te se le ' +
-    'les no muy'
-  ).split(' '),
-);
 
 // Temas que acompañan más de lo que definen: en "She has two cats" manda "cats" (Animales), no "two".
 const TEMAS_GENERALES = new Set([

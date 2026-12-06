@@ -1,5 +1,5 @@
 import { moverEtapa, mueveLaEscalera } from './ladder';
-import { AJUSTES_SESION, armarSesion, type Candidata } from './session';
+import { AJUSTES_SESION, armarSesion, reencolar, type Candidata } from './session';
 import { programarRevision, type EstadoRepaso } from './srs';
 import { DIA, MINUTO, diaBogota, diasHasta, inicioDelDiaBogota } from './tiempo';
 
@@ -198,6 +198,14 @@ describe('sesión diaria', () => {
     expect(ids(armarSesion([reconocer, producir], AJUSTES_SESION, nada, ahora))).toEqual([
       reconocer.id,
     ]);
+  });
+
+  test('se repite al final la que vuelve en minutos, no la que vuelve en días', () => {
+    const otraVez = ficha({ state: 1, due: ahora + MINUTO });
+    const aprendida = ficha({ state: 2, due: ahora + 3 * DIA });
+    const cola = [ficha({})];
+    expect(reencolar(cola, otraVez, ahora)).toEqual([...cola, otraVez]);
+    expect(reencolar(cola, aprendida, ahora)).toBe(cola);
   });
 
   test('la ficha español → inglés entra al llegar a Recordar, sin gastar cupo de nuevas', () => {

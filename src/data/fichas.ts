@@ -92,8 +92,11 @@ export function listarEtiquetas(db: Db): Promise<Etiqueta[]> {
   );
 }
 
-// La etapa de la palabra antes y después de responder (para el resumen de la sesión).
-export type CambioEtapa = { antes: number; despues: number };
+// Después de responder: la etapa antes y después (para el resumen) y cuándo vuelve la ficha.
+export type ResultadoRepaso = { antes: number; despues: number; due: number; state: number };
+
+// Una ficha de la sesión con el texto de su palabra.
+export type FichaSesion = Candidata & { en: string; es: string; example: string | null };
 
 // Guarda una respuesta: nuevo estado FSRS de la ficha, una línea en el historial y, si fue en la
 // sesión diaria, el escalón de la palabra. Todo junto o nada.
@@ -104,8 +107,8 @@ export async function guardarRepaso(
   modo: Modo,
   ahora: number,
   duracionMs: number | null = null,
-): Promise<CambioEtapa | null> {
-  let cambio: CambioEtapa | null = null;
+): Promise<ResultadoRepaso | null> {
+  let resultado: ResultadoRepaso | null = null;
   await db.withTransactionAsync(async () => {
     const fila = await db.getFirstAsync<
       EstadoRepaso & Escalon & { note_id: string; direction: Direccion }
@@ -150,9 +153,9 @@ export async function guardarRepaso(
         );
       }
     }
-    cambio = { antes: fila.stage, despues: escalon.stage };
+    resultado = { antes: fila.stage, despues: escalon.stage, due: e.due, state: e.state };
   });
-  return cambio;
+  return resultado;
 }
 
 // La sesión de hoy, con dos lecturas: las fichas que pueden entrar y lo que ya se hizo hoy.
@@ -160,11 +163,11 @@ export async function sesionDeHoy(
   db: Db,
   ahora: number,
   ajustes: AjustesSesion = AJUSTES_SESION,
-): Promise<Sesion> {
+): Promise<Sesion<FichaSesion>> {
   const inicio = inicioDelDiaBogota(ahora);
-  const candidatas = await db.getAllAsync<Candidata>(
+  const candidatas = await db.getAllAsync<FichaSesion>(
     `SELECT c.id, c.note_id, c.direction, n.origin, n.stage, c.state, c.due, c.stability,
-      c.last_review, n.rowid AS orden
+      c.last_review, n.rowid AS orden, n.en, n.es, n.example
     FROM cards c JOIN notes n ON n.id = c.note_id
     WHERE c.state = 0 OR c.due < ?`,
     [inicio + DIA],

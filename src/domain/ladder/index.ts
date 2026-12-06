@@ -1,5 +1,6 @@
-import type { Calificacion } from '../srs';
 import type { Direccion } from '../session';
+import type { Calificacion } from '../srs';
+import { plegar, RELLENO, ubicar } from '../texto';
 
 // Etapas: 1 Reconocer, 2 Recordar, 3 Escribir, 4 Completar frase, 5 Crear oración.
 export const ETAPA_MAXIMA = 5;
@@ -31,4 +32,56 @@ export function moverEtapa(e: Escalon, calificacion: Calificacion, dia: string):
 // desde la 2, la de producir, que es la que cambia de ejercicio. La otra ficha solo se repasa.
 export function mueveLaEscalera(direccion: Direccion, etapa: number): boolean {
   return direccion === (etapa === 1 ? 'reconocer' : 'producir');
+}
+
+// "Completar la frase": lo que va antes del hueco, lo que hay que escribir y lo que va después.
+export type Hueco = { antes: string; respuesta: string; despues: string };
+
+export type Ejercicio =
+  | { tipo: 'reconocer' } // inglés → español, se voltea la ficha
+  | { tipo: 'recordar' } // español → inglés, se voltea la ficha
+  | { tipo: 'escribir' } // español → escribir el inglés
+  | { tipo: 'completar'; hueco: Hueco }
+  | { tipo: 'crear' }; // escribir una oración propia con la palabra
+
+// Tapa la palabra en su ejemplo ("She ___ in a bank." para "work"). Si no hay ejemplo que sirva
+// y es una frase, tapa su palabra más larga ("Nice to ___ you."). Una palabra sola sin ejemplo: null.
+export function armarHueco(en: string, ejemplo: string | null): Hueco | null {
+  const lugar = ejemplo ? ubicar(en, ejemplo) : null;
+  if (ejemplo && lugar) {
+    return {
+      antes: ejemplo.slice(0, lugar.inicio),
+      respuesta: ejemplo.slice(lugar.inicio, lugar.fin),
+      despues: ejemplo.slice(lugar.fin),
+    };
+  }
+  const todas = [...en.matchAll(/[A-Za-zÀ-ÿ']+/g)];
+  if (todas.length < 2) return null;
+  // Mejor tapar una palabra con contenido ("old" en "How old are you?") que una de relleno.
+  const conContenido = todas.filter((m) => !RELLENO.has(plegar(m[0])));
+  const candidatas = conContenido.length > 0 ? conContenido : todas;
+  const larga = candidatas.reduce((a, b) => (b[0].length > a[0].length ? b : a));
+  const inicio = larga.index ?? 0;
+  return {
+    antes: en.slice(0, inicio),
+    respuesta: larga[0],
+    despues: en.slice(inicio + larga[0].length),
+  };
+}
+
+// El ejercicio de una ficha: la de reconocer siempre se voltea; la de producir sube por la escalera.
+export function ejercicioDe(f: {
+  direction: Direccion;
+  stage: number;
+  en: string;
+  example: string | null;
+}): Ejercicio {
+  if (f.direction === 'reconocer') return { tipo: 'reconocer' };
+  if (f.stage <= 2) return { tipo: 'recordar' };
+  if (f.stage === 3) return { tipo: 'escribir' };
+  if (f.stage === 4) {
+    const hueco = armarHueco(f.en, f.example);
+    return hueco ? { tipo: 'completar', hueco } : { tipo: 'escribir' };
+  }
+  return { tipo: 'crear' };
 }

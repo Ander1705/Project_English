@@ -1,4 +1,4 @@
-import { formas, palabras, plegar } from './texto';
+import { esLetra, formas, palabras, plegar } from './texto';
 
 export type NotaBuscable = { id: string; en: string; es: string; example: string | null };
 
@@ -29,8 +29,6 @@ export function buscarEn<T extends NotaBuscable>(notas: T[], texto: string): Res
 }
 
 export type Trozo = { texto: string; resaltado: boolean };
-
-const esLetra = (c: string | undefined) => c !== undefined && /[a-zñ0-9']/.test(c);
 
 // Parte el texto en trozos para pintar resaltado donde aparece lo buscado.
 export function resaltar(texto: string, buscado: string): Trozo[] {
