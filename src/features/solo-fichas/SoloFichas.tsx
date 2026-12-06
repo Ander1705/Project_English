@@ -1,14 +1,14 @@
-import { router } from 'expo-router';
-import * as Speech from 'expo-speech';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Db } from '@/data/database';
 import { abrirDb } from '@/data/db';
 import { guardarRepaso, listarEtiquetas, listarNotas, type Etiqueta } from '@/data/fichas';
+import { callar, hablar } from '@/services/voz';
 import { CardStack, type Lado } from '@/ui/CardStack';
+import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
 
@@ -77,7 +77,7 @@ export function SoloFichas() {
   }, [db, filtro, direccion, reintentos]);
 
   // Al salir de la pantalla se calla la voz.
-  useEffect(() => () => void Speech.stop(), []);
+  useEffect(() => callar, []);
 
   const actual = lista?.fichas[pasadas];
 
@@ -89,18 +89,19 @@ export function SoloFichas() {
       .catch(() => setFalloGuardar(true));
   };
 
+  // Primer toque: velocidad normal. Otro toque en la misma ficha: despacio (y luego otra vez normal).
+  const ultimaEscuchada = useRef<string | null>(null);
   const escuchar = () => {
     if (!actual) return;
-    void Speech.stop();
-    Speech.speak(actual.en, { language: 'en-US' });
+    const lento = ultimaEscuchada.current === actual.id;
+    ultimaEscuchada.current = lento ? null : actual.id;
+    void hablar(actual.en, lento);
   };
 
   const empezarOtraVez = () => {
     setLista((l) => l && { ...l, vuelta: l.vuelta + 1 });
     setPasadas(0);
   };
-
-  const volver = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const chip = (etiqueta: string, activo: boolean, alTocar: () => void, clave: string) => (
     <Pressable
@@ -171,6 +172,7 @@ export function SoloFichas() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Escuchar en inglés"
+            accessibilityHint="Toca otra vez para oírla despacio"
             onPress={escuchar}
             style={({ pressed }) => [
               styles.botonIcono,
@@ -210,37 +212,28 @@ export function SoloFichas() {
 
   return (
     <SafeAreaView style={[styles.pantalla, { backgroundColor: c.fondo }]}>
-      <View style={styles.fila}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Volver"
-          onPress={volver}
-          style={({ pressed }) => [styles.botonIcono, pressed && styles.presionado]}>
-          <SymbolView
-            name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-            tintColor={c.texto}
-            size={24}
-          />
-        </Pressable>
-        <Text style={[texto.encabezado, styles.titulo, { color: c.texto }]}>Solo fichas</Text>
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: calificar }}
-          accessibilityLabel="Calificar"
-          onPress={() => setCalificar((v) => !v)}
-          style={({ pressed }) => [
-            styles.chip,
-            {
-              backgroundColor: calificar ? c.acentoSuave : c.superficie,
-              borderColor: calificar ? c.acento : c.borde,
-            },
-            pressed && styles.presionado,
-          ]}>
-          <Text style={[texto.etiqueta, { color: calificar ? c.acento : c.textoSuave }]}>
-            {calificar ? 'Calificar: sí' : 'Calificar: no'}
-          </Text>
-        </Pressable>
-      </View>
+      <Encabezado
+        titulo="Solo fichas"
+        derecha={
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: calificar }}
+            accessibilityLabel="Calificar"
+            onPress={() => setCalificar((v) => !v)}
+            style={({ pressed }) => [
+              styles.chip,
+              {
+                backgroundColor: calificar ? c.acentoSuave : c.superficie,
+                borderColor: calificar ? c.acento : c.borde,
+              },
+              pressed && styles.presionado,
+            ]}>
+            <Text style={[texto.etiqueta, { color: calificar ? c.acento : c.textoSuave }]}>
+              {calificar ? 'Calificar: sí' : 'Calificar: no'}
+            </Text>
+          </Pressable>
+        }
+      />
 
       <ScrollView
         horizontal
@@ -280,8 +273,6 @@ export function SoloFichas() {
 
 const styles = StyleSheet.create({
   pantalla: { flex: 1, paddingHorizontal: espacio[5], gap: espacio[3] },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: espacio[2] },
-  titulo: { flex: 1, minWidth: 0 },
   chips: { flexGrow: 0, marginHorizontal: -espacio[5] },
   chipsContenido: { gap: espacio[2], paddingHorizontal: espacio[5], alignItems: 'center' },
   chip: {
