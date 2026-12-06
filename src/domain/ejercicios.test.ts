@@ -1,5 +1,14 @@
-import { armarHueco, ejercicioDe } from './ladder';
+import { armarHueco, ejercicioDe, huecoEnFrase } from './ladder';
 import { revisarRespuesta, usaLaPalabra } from './respuesta';
+
+test('tapa la palabra en una frase de la IA; si no aparece, no sirve', () => {
+  expect(huecoEnFrase('kitchen', 'My mom is in the kitchen.')).toEqual({
+    antes: 'My mom is in the ',
+    respuesta: 'kitchen',
+    despues: '.',
+  });
+  expect(huecoEnFrase('kitchen', 'My mom is cooking.')).toBeNull();
+});
 
 describe('ejercicio según la etapa', () => {
   const f = (

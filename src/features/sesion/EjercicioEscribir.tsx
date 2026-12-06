@@ -41,8 +41,17 @@ const CABECERA: Record<EjercicioEscrito['tipo'], string> = {
 };
 
 // Escribir la palabra, completar la frase o crear una oración: escribo, compruebo y califico.
-export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalificar }: Props) {
+export function EjercicioEscribir({
+  ficha,
+  ejercicio: inicial,
+  ancho,
+  ocupado,
+  onCalificar,
+}: Props) {
   const { c } = useTema();
+  // El ejercicio queda fijo al aparecer: si la frase de la IA llega mientras respondo, no cambia
+  // bajo mis dedos (sirve para la próxima vez que salga la palabra).
+  const [ejercicio] = useState(inicial);
   const [escrito, setEscrito] = useState('');
   // null = todavía no he comprobado. En "crear" la revisa la IA (si está configurada) y me califico yo.
   const [revision, setRevision] = useState<Revision | 'propia' | null>(null);
@@ -215,6 +224,11 @@ export function EjercicioEscribir({ ficha, ejercicio, ancho, ocupado, onCalifica
               {correccion.bien
                 ? correccion.explicacion
                 : `${correccion.explicacion} Quedó en Mis errores para repasarla.`}
+            </Text>
+          ) : null}
+          {ejercicio.tipo === 'completar' && ejercicio.hueco.traduccion ? (
+            <Text style={[texto.nota, { width: ancho, color: c.textoSuave }]}>
+              {`Significa: ${ejercicio.hueco.traduccion}`}
             </Text>
           ) : null}
           {sinIA ? (

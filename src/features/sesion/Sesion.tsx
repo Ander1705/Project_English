@@ -19,10 +19,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { pedirIA } from '@/ai';
+import { frases } from '@/ai/prompts/frases';
 import type { Db } from '@/data/database';
 import { abrirDb } from '@/data/db';
-import { guardarRepaso, sesionDeHoy, type FichaSesion } from '@/data/fichas';
-import { ejercicioDe, NOMBRES_ETAPA } from '@/domain/ladder';
+import { guardarRepaso, palabrasConocidas, sesionDeHoy, type FichaSesion } from '@/data/fichas';
+import { ejercicioDe, huecoEnFrase, NOMBRES_ETAPA, type Hueco } from '@/domain/ladder';
 import { reencolar } from '@/domain/session';
 import type { Calificacion } from '@/domain/srs';
 import { callar } from '@/services/voz';
@@ -90,6 +92,8 @@ export function Sesion() {
   });
   // Cuándo apareció el ejercicio actual, para guardar cuánto tardé en responder.
   const desde = useRef(0);
+  // Frases nuevas de la IA para "Completa la frase" (etapa 4), por ficha.
+  const [huecosIA, setHuecosIA] = useState<Record<string, Hueco>>({});
 
   useEffect(() => {
     let vigente = true;
@@ -100,7 +104,31 @@ export function Sesion() {
       setDb(abierta);
       setCola(sesion.fichas);
       setAtrasadas(sesion.atrasadas);
+      void prepararFrases(abierta, sesion.fichas);
     })().catch(() => vigente && setFallo(true));
+
+    // En segundo plano, una a una (el plan gratuito limita cuántas por minuto): cuando llegue a esa
+    // ficha, la frase ya está lista. Sin IA (sin clave, sin internet…) se usa el ejemplo de la
+    // palabra, como siempre, y no se insiste.
+    async function prepararFrases(abierta: Db, fichas: FichaSesion[]) {
+      const etapa4 = fichas.filter((f) => f.direction === 'producir' && f.stage === 4);
+      if (etapa4.length === 0) return;
+      try {
+        const conocidas = await palabrasConocidas(abierta);
+        for (const f of etapa4) {
+          const r = await pedirIA(frases, { en: f.en, es: f.es, conocidas });
+          if (!vigente) return;
+          const huecos = r.frases.flatMap((x) => {
+            const h = huecoEnFrase(f.en, x.en);
+            return h ? [{ ...h, traduccion: x.es }] : [];
+          });
+          const elegido = huecos[Math.floor(Math.random() * huecos.length)];
+          if (elegido) setHuecosIA((antes) => ({ ...antes, [f.id]: elegido }));
+        }
+      } catch {
+        // Sin frases de la IA: quedan las de siempre.
+      }
+    }
     return () => {
       vigente = false;
     };
@@ -226,7 +254,11 @@ export function Sesion() {
     );
   } else if (actual) {
     const ancho = Math.min(zona.ancho, ANCHO_MAXIMO);
-    const ejercicio = ejercicioDe(actual);
+    const huecoIA =
+      actual.direction === 'producir' && actual.stage === 4 ? huecosIA[actual.id] : undefined;
+    const ejercicio = huecoIA
+      ? { tipo: 'completar' as const, hueco: huecoIA }
+      : ejercicioDe(actual);
     contenido = (
       // La llave cambia con cada ejercicio: así cada uno entra nuevo (y la ficha llega sin voltear).
       <Animated.View key={`${actual.id}-${pos}`} entering={entrada} style={styles.ejercicio}>

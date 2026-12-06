@@ -35,7 +35,8 @@ export function mueveLaEscalera(direccion: Direccion, etapa: number): boolean {
 }
 
 // "Completar la frase": lo que va antes del hueco, lo que hay que escribir y lo que va después.
-export type Hueco = { antes: string; respuesta: string; despues: string };
+// traduccion: la frase en español, si la trajo la IA; se muestra después de responder.
+export type Hueco = { antes: string; respuesta: string; despues: string; traduccion?: string };
 
 export type Ejercicio =
   | { tipo: 'reconocer' } // inglés → español, se voltea la ficha
@@ -44,17 +45,22 @@ export type Ejercicio =
   | { tipo: 'completar'; hueco: Hueco }
   | { tipo: 'crear' }; // escribir una oración propia con la palabra
 
-// Tapa la palabra en su ejemplo ("She ___ in a bank." para "work"). Si no hay ejemplo que sirva
-// y es una frase, tapa su palabra más larga ("Nice to ___ you."). Una palabra sola sin ejemplo: null.
+// Tapa la palabra dentro de una frase ("She ___ in a bank." para "work"). null si no aparece.
+export function huecoEnFrase(en: string, frase: string): Hueco | null {
+  const lugar = ubicar(en, frase);
+  if (!lugar) return null;
+  return {
+    antes: frase.slice(0, lugar.inicio),
+    respuesta: frase.slice(lugar.inicio, lugar.fin),
+    despues: frase.slice(lugar.fin),
+  };
+}
+
+// Tapa la palabra en su ejemplo. Si no hay ejemplo que sirva y es una frase, tapa su palabra más
+// larga ("Nice to ___ you."). Una palabra sola sin ejemplo: null.
 export function armarHueco(en: string, ejemplo: string | null): Hueco | null {
-  const lugar = ejemplo ? ubicar(en, ejemplo) : null;
-  if (ejemplo && lugar) {
-    return {
-      antes: ejemplo.slice(0, lugar.inicio),
-      respuesta: ejemplo.slice(lugar.inicio, lugar.fin),
-      despues: ejemplo.slice(lugar.fin),
-    };
-  }
+  const enEjemplo = ejemplo ? huecoEnFrase(en, ejemplo) : null;
+  if (enEjemplo) return enEjemplo;
   const todas = [...en.matchAll(/[A-Za-zÀ-ÿ']+/g)];
   if (todas.length < 2) return null;
   // Mejor tapar una palabra con contenido ("old" en "How old are you?") que una de relleno.

@@ -3,7 +3,13 @@ import { DIA, MINUTO } from '../domain/tiempo';
 import { MIGRATIONS, migrate, transaccionesEnFila, type Db } from './database';
 import { crearDbPrueba } from './dbPrueba';
 import { erroresDeNota, guardarError } from './errores';
-import { guardarRepaso, listarEtiquetas, listarNotas, sesionDeHoy } from './fichas';
+import {
+  guardarRepaso,
+  listarEtiquetas,
+  listarNotas,
+  palabrasConocidas,
+  sesionDeHoy,
+} from './fichas';
 import { MAZO_A1, VERSION_MAZO_A1 } from './mazoA1';
 import { idDelMazo, sembrarMazo, type TemaMazo } from './semilla';
 
@@ -289,4 +295,12 @@ describe('mazo A1', () => {
     expect(await contar(db, 'cards')).toBe(todas.length * 2);
     expect(await contar(db, 'tags')).toBe(MAZO_A1.length);
   });
+});
+
+test('palabras conocidas: solo las que ya repasé', async () => {
+  const db = await dbSembrada();
+  expect(await palabrasConocidas(db)).toEqual([]);
+  await guardarRepaso(db, `${idDelMazo('bread')}:r`, 'bien', 'sesion', ahora);
+  await guardarRepaso(db, `${idDelMazo('door')}:r`, 'otraVez', 'fichas', ahora);
+  expect((await palabrasConocidas(db)).sort()).toEqual(['bread', 'door']);
 });

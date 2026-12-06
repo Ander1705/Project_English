@@ -210,3 +210,14 @@ export async function sesionDeHoy(
   };
   return armarSesion(candidatas, ajustes, hechas, ahora);
 }
+
+// Palabras que ya estudié (alguna de sus fichas se repasó), las que mejor sé primero. La IA las
+// usa para armar frases que entienda.
+export async function palabrasConocidas(db: Db, limite = 80): Promise<string[]> {
+  const filas = await db.getAllAsync<{ en: string }>(
+    `SELECT en FROM notes n WHERE EXISTS (SELECT 1 FROM cards c WHERE c.note_id = n.id AND c.state != 0)
+      ORDER BY stage DESC, updated_at DESC LIMIT ?`,
+    [limite],
+  );
+  return filas.map((f) => f.en);
+}
