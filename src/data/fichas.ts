@@ -37,6 +37,10 @@ export function listarNotas(db: Db, filtro: FiltroNotas = {}): Promise<NotaFicha
   );
 }
 
+export async function contarNotas(db: Db): Promise<number> {
+  return (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM notes', []))?.n ?? 0;
+}
+
 export type Etiqueta = { name: string; total: number };
 
 export function listarEtiquetas(db: Db): Promise<Etiqueta[]> {

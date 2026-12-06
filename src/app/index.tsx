@@ -1,192 +1,59 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CardStack, type DatosFicha, type Lado } from '@/ui/CardStack';
+import { abrirDb } from '@/data/db';
+import { contarNotas } from '@/data/fichas';
+import { Cartulina } from '@/ui/Cartulina';
 import { useTema } from '@/ui/tema';
-import { espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { espacio, resortes, texto } from '@/ui/tokens';
 
-const FICHAS_DEMO: DatosFicha[] = [
-  {
-    id: '1',
-    frente: {
-      idioma: 'Inglés',
-      texto: 'echo',
-      ejemplo: 'Listen to the echo.',
-    },
-    reverso: { idioma: 'Español', texto: 'eco' },
-  },
-  {
-    id: '2',
-    frente: {
-      idioma: 'Inglés',
-      texto: 'kitchen',
-      ejemplo: 'The kitchen is small.',
-    },
-    reverso: { idioma: 'Español', texto: 'cocina' },
-  },
-  {
-    id: '3',
-    frente: { idioma: 'Inglés', texto: 'How old are you?' },
-    reverso: { idioma: 'Español', texto: '¿Cuántos años tienes?' },
-  },
-  {
-    id: '4',
-    frente: {
-      idioma: 'Inglés',
-      texto: 'get up',
-      ejemplo: 'I get up at six.',
-    },
-    reverso: { idioma: 'Español', texto: 'levantarse' },
-  },
-  {
-    id: '5',
-    frente: {
-      idioma: 'Inglés',
-      texto: 'Wednesday',
-      ejemplo: 'See you on Wednesday.',
-    },
-    reverso: { idioma: 'Español', texto: 'miércoles' },
-  },
-  {
-    id: '6',
-    frente: {
-      idioma: 'Inglés',
-      texto: 'breakfast',
-      ejemplo: 'Breakfast is ready.',
-    },
-    reverso: { idioma: 'Español', texto: 'desayuno' },
-  },
-  {
-    id: '7',
-    frente: {
-      idioma: 'Inglés',
-      texto: 'brother',
-      ejemplo: 'My brother is tall.',
-    },
-    reverso: { idioma: 'Español', texto: 'hermano' },
-  },
-  {
-    id: '8',
-    frente: { idioma: 'Inglés', texto: 'Nice to meet you.' },
-    reverso: { idioma: 'Español', texto: 'Mucho gusto.' },
-  },
-];
+const entrada = FadeInDown.springify(resortes.entrada.duration).dampingRatio(
+  resortes.entrada.dampingRatio,
+);
 
-// Pantalla demo de la Fase 1.1 para probar la pila animada de fichas.
 export default function Inicio() {
   const { c } = useTema();
-  const [calificar, setCalificar] = useState(true);
-  const [sabias, setSabias] = useState(0);
-  const [repasar, setRepasar] = useState(0);
-  const [intento, setIntento] = useState(0);
+  const [total, setTotal] = useState<number | null>(null);
 
-  const manejarPasar = (_id: string, lado: Lado) => {
-    if (lado === 'derecha') {
-      setSabias((n) => n + 1);
-    } else {
-      setRepasar((n) => n + 1);
-    }
-  };
-
-  const reiniciar = () => {
-    setSabias(0);
-    setRepasar(0);
-    setIntento((n) => n + 1);
-  };
+  // Abrir la base aquí también prepara el mazo la primera vez, antes de entrar a estudiar.
+  useEffect(() => {
+    abrirDb()
+      .then(contarNotas)
+      .then(setTotal)
+      .catch(() => setTotal(null));
+  }, []);
 
   return (
     <SafeAreaView style={[styles.pantalla, { backgroundColor: c.fondo }]}>
-      <View style={styles.encabezado}>
-        <Text style={[texto.titulo, styles.titulo, { color: c.texto }]}>Solo fichas</Text>
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: calificar }}
-          accessibilityLabel="Calificar"
-          onPress={() => setCalificar((v) => !v)}
-          style={[
-            styles.pildora,
-            {
-              backgroundColor: calificar ? c.acentoSuave : c.superficie,
-              borderColor: calificar ? c.acento : c.borde,
-            },
-          ]}>
-          <Text style={[texto.etiqueta, { color: calificar ? c.acento : c.textoSuave }]}>
-            {calificar ? 'Calificar: sí' : 'Calificar: no'}
-          </Text>
-        </Pressable>
-      </View>
-
-      <Text style={[texto.nota, { color: c.textoSuave }]}>
-        {`Sabías: ${sabias}. Repasar: ${repasar}.`}
+      <Text style={[texto.titulo, { color: c.texto }]}>Eco</Text>
+      <Text style={[texto.cuerpo, { color: c.textoSuave }]}>
+        {total === null ? ' ' : `${total} palabras en tu mazo`}
       </Text>
 
-      <View style={styles.zonaPila}>
-        <CardStack
-          key={intento}
-          fichas={FICHAS_DEMO}
-          onPasar={manejarPasar}
-          calificar={calificar}
-          vacio={
-            <View style={styles.vacio}>
-              <Text style={[texto.cuerpo, { color: c.texto }]}>Terminaste las fichas.</Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={reiniciar}
-                style={[styles.botonReiniciar, { backgroundColor: c.acento }]}>
-                <Text style={[texto.boton, { color: c.sobreAcento }]}>Empezar otra vez</Text>
-              </Pressable>
-            </View>
-          }
-        />
-      </View>
+      <Animated.View entering={entrada}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Solo fichas"
+          accessibilityHint="Abre las fichas para voltear, escuchar y repasar"
+          onPress={() => router.push('/fichas')}
+          style={({ pressed }) => pressed && styles.presionado}>
+          <Cartulina
+            cabecera={<Text style={[texto.etiqueta, { color: c.textoSuave }]}>Estudiar</Text>}>
+            <Text style={[texto.fraseFicha, { color: c.texto }]}>Solo fichas</Text>
+            <Text style={[texto.cuerpoFicha, { color: c.textoSuave }]}>
+              Voltea la ficha, escúchala y repasa a tu ritmo.
+            </Text>
+          </Cartulina>
+        </Pressable>
+      </Animated.View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  pantalla: {
-    flex: 1,
-    paddingHorizontal: espacio[5],
-    paddingTop: espacio[5],
-    paddingBottom: espacio[4],
-    gap: espacio[3],
-  },
-  encabezado: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: espacio[3],
-  },
-  titulo: {
-    flex: 1,
-    minWidth: 0,
-  },
-  pildora: {
-    minHeight: tamanos.toque,
-    borderRadius: radios.pildora,
-    borderWidth: 1,
-    paddingHorizontal: espacio[4],
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexShrink: 0,
-  },
-  zonaPila: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  vacio: {
-    alignItems: 'center',
-    gap: espacio[4],
-  },
-  botonReiniciar: {
-    minHeight: tamanos.toque,
-    borderRadius: radios.boton,
-    paddingHorizontal: espacio[5],
-    paddingVertical: espacio[3],
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  pantalla: { flex: 1, padding: espacio[5], paddingTop: espacio[6], gap: espacio[4] },
+  presionado: { transform: [{ scale: 0.97 }] },
 });

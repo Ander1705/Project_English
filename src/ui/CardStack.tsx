@@ -38,6 +38,10 @@ type Props = {
   calificar: boolean;
   // Lo que se ve cuando ya no quedan fichas.
   vacio?: ReactNode;
+  // Alto disponible para la pila y sus botones; sin él, la ficha usa hasta el 55 % de la pantalla.
+  altoMaximo?: number;
+  // Botón que va al principio de la fila de botones (por ejemplo, Escuchar).
+  accionExtra?: ReactNode;
 };
 
 const ANCHO_MAXIMO = 440;
@@ -318,13 +322,19 @@ function FichaEnPila({
 }
 
 // Pila interactiva de fichas con volteo 3D, arrastre continuo y botones accesibles.
-export function CardStack({ fichas, onPasar, calificar, vacio }: Props) {
+export function CardStack({ fichas, onPasar, calificar, vacio, altoMaximo, accionExtra }: Props) {
   const { c } = useTema();
   const reducirMovimiento = useReducedMotion();
   const { width: anchoPantalla, height: altoPantalla } = useWindowDimensions();
+  // Los botones crecen con la letra grande: se miden para que la ficha ceda ese espacio.
+  const [altoBotones, setAltoBotones] = useState<number>(tamanos.toque);
 
   const ancho = Math.min(anchoPantalla - 2 * espacio[5], ANCHO_MAXIMO);
-  const alto = Math.min(ancho * PROPORCION_ALTO, altoPantalla * FRACCION_ALTO_PANTALLA);
+  const altoLibre =
+    altoMaximo === undefined
+      ? altoPantalla * FRACCION_ALTO_PANTALLA
+      : altoMaximo - (pila.visibles - 1) * pila.bajada - espacio[6] - altoBotones;
+  const alto = Math.min(ancho * PROPORCION_ALTO, altoLibre);
   const altoPila = alto + (pila.visibles - 1) * pila.bajada;
   // Desde aquí la ficha ya no se ve: media pantalla + media ficha + lo que asoma una esquina al inclinarse.
   const fuera = (anchoPantalla + ancho) / 2 + alto / 4;
@@ -580,7 +590,10 @@ export function CardStack({ fichas, onPasar, calificar, vacio }: Props) {
       </GestureDetector>
 
       {calificar ? (
-        <View style={[styles.filaBotones, { width: ancho }]}>
+        <View
+          onLayout={(e) => setAltoBotones(e.nativeEvent.layout.height)}
+          style={[styles.filaBotones, { width: ancho }]}>
+          {accionExtra}
           <Pressable
             accessibilityRole="button"
             onPress={() => alPresionarBoton('izquierda')}
@@ -607,7 +620,10 @@ export function CardStack({ fichas, onPasar, calificar, vacio }: Props) {
           </Pressable>
         </View>
       ) : (
-        <View style={[styles.filaBotones, { width: ancho }]}>
+        <View
+          onLayout={(e) => setAltoBotones(e.nativeEvent.layout.height)}
+          style={[styles.filaBotones, { width: ancho }]}>
+          {accionExtra}
           <Pressable
             accessibilityRole="button"
             onPress={() => alPresionarBoton('derecha')}
