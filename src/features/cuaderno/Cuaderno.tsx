@@ -149,21 +149,38 @@ export function Cuaderno() {
       <Encabezado
         titulo="Mi cuaderno"
         derecha={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Agregar palabra"
-            onPress={() => agregar()}
-            style={({ pressed }) => [
-              styles.botonIcono,
-              { backgroundColor: c.acento },
-              pressed && styles.presionado,
-            ]}>
-            <SymbolView
-              name={{ ios: 'plus', android: 'add', web: 'add' }}
-              tintColor={c.sobreAcento}
-              size={24}
-            />
-          </Pressable>
+          <View style={styles.acciones}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Agregar palabras con una foto del cuaderno"
+              onPress={() => router.push('/foto')}
+              style={({ pressed }) => [
+                styles.botonIcono,
+                { backgroundColor: c.superficie, borderColor: c.borde, borderWidth: 1 },
+                pressed && styles.presionado,
+              ]}>
+              <SymbolView
+                name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }}
+                tintColor={c.acento}
+                size={22}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Agregar palabra"
+              onPress={() => agregar()}
+              style={({ pressed }) => [
+                styles.botonIcono,
+                { backgroundColor: c.acento },
+                pressed && styles.presionado,
+              ]}>
+              <SymbolView
+                name={{ ios: 'plus', android: 'add', web: 'add' }}
+                tintColor={c.sobreAcento}
+                size={24}
+              />
+            </Pressable>
+          </View>
         }
       />
 
@@ -244,6 +261,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  acciones: { flexDirection: 'row', gap: espacio[2] },
   botonIcono: {
     width: tamanos.botonIcono,
     height: tamanos.botonIcono,

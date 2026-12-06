@@ -43,6 +43,8 @@ export const claude: AIProvider = {
         // Tareas sencillas: que piense poco, así responde rápido y gasta menos.
         output_config: { effort: 'low' },
       },
+      // Leer una foto toma más que contestar un texto.
+      pedido.imagen ? 45_000 : undefined,
     );
     const { type = '', message = '' } = r.cuerpo.error ?? {};
     const detalle = `${r.estado} ${type} ${message}`.trim();

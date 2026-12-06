@@ -33,7 +33,15 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Eco usa la cámara para tomar fotos de tu cuaderno y leer las palabras.",
+          "photosPermission": "Eco usa tus fotos para leer las palabras de tu cuaderno.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

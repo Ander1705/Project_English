@@ -6,6 +6,8 @@ import { ErrorIA, type AIProvider } from './tipos';
 // Si el primero falla, está saturado o no responde a tiempo, contesta el segundo.
 const MODELOS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 const ESPERA_POR_MODELO = 15_000;
+// Leer una foto toma más que contestar un texto.
+const ESPERA_CON_FOTO = 45_000;
 const url = (modelo: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
 
@@ -48,7 +50,7 @@ export const gemini: AIProvider = {
               thinkingConfig: { thinkingLevel: 'low' },
             },
           },
-          ESPERA_POR_MODELO,
+          pedido.imagen ? ESPERA_CON_FOTO : ESPERA_POR_MODELO,
         );
       } catch (e) {
         // Red caída o sin respuesta a tiempo: probar el siguiente modelo.
