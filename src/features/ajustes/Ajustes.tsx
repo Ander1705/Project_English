@@ -61,7 +61,10 @@ export function Ajustes() {
 
   const probar = (id: string) => {
     setElegida(id);
-    elegirVoz(id).catch(() => setFallo(true));
+    elegirVoz(id).then(
+      () => setFallo(false),
+      () => setFallo(true),
+    );
     void hablar(FRASE_DE_PRUEBA);
   };
 
