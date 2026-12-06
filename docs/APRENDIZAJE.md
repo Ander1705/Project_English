@@ -21,7 +21,7 @@ Tu PC (servidor Metro)  ──Wi-Fi──►  Expo Go en el celular
 |---|---|
 | `package.json` | Lista de librerías y comandos (`npm test`, `npm run lint`…) |
 | `app.json` | Nombre, ícono y paquete de Android (`com.ander1705.eco`, que no se puede cambiar después) |
-| `tsconfig.json` | Reglas de TypeScript. `strict` y `noUncheckedIndexedAccess` obligan a revisar los casos vacíos |
+| `tsconfig.json` | Reglas de TypeScript. `strict` obliga a declarar bien los tipos; `noUncheckedIndexedAccess` avisa que `lista[3]` puede no existir (`undefined`) y obliga a revisarlo |
 | `eslint.config.js` | Detecta errores comunes y malas prácticas |
 | `.prettierrc` | Formato automático (comillas, sangría) para que todo el código se vea igual |
 | `jest.global-setup.js` | Fija la zona horaria de las pruebas en Bogotá para que den igual en cualquier computador |

@@ -3,7 +3,7 @@
 ## Capas
 
 ```
- src/app       pantallas (Expo Router: cada archivo es una pantalla)
+ src/app       pantallas (Expo Router: cada archivo es una pantalla; los _layout.tsx arman la navegación)
      │
      ▼
  src/features  estado de cada sección (Zustand) y la unión entre pantallas y datos
@@ -20,7 +20,7 @@
 
 1. **`domain/` no importa nada de React, Expo ni SQLite.** Recibe datos y devuelve datos. Por ejemplo, `programarRevision(ficha, calificacion, ahora)` devuelve el nuevo estado de la ficha. Por eso se prueba sin celular.
 2. **Las pantallas nunca llaman a la IA directamente:** pasan por `ai/`, que valida la respuesta, guarda en caché, mide el costo y aplica el tope mensual.
-3. **Colores, tamaños y duraciones solo desde `src/ui/tokens`.**
+3. **Colores, tamaños, espaciados, radios y duraciones solo desde `src/ui/tokens`.**
 4. **Fechas en UTC** en la base de datos; se convierten a la hora de Bogotá solo al mostrarlas.
 
 ## Modelo de datos (borrador)

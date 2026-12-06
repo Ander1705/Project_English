@@ -10,7 +10,7 @@ En construcción (Fase 0: preparación del proyecto).
 
 - React Native + Expo SDK 58, TypeScript estricto
 - Expo Router para la navegación
-- SQLite local: todo funciona sin internet
+- SQLite local: estudiar y repasar funciona sin internet. Las funciones de IA son opcionales y sí necesitan conexión
 
 ## Cómo correrla
 
