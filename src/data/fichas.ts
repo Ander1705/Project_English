@@ -27,12 +27,16 @@ export type FiltroNotas = {
   nivel?: string;
   soloDificiles?: boolean;
   tipo?: TipoNota;
+  // Busca el texto en inglés o en español, sin importar mayúsculas.
+  busqueda?: string;
+  // Solo las que agregué yo (cuaderno o IA), sin las del mazo base.
+  soloMias?: boolean;
 };
 
 export type NotaFicha = { id: string; en: string; es: string; example: string | null };
 
-// Palabras para Solo fichas y Revuelto, en el orden en que llegaron (el mazo va por temas).
-export function listarNotas(db: Db, filtro: FiltroNotas = {}): Promise<NotaFicha[]> {
+// El WHERE de un filtro, sobre la tabla notes (sin alias). Lo usan Solo fichas y el cuaderno.
+export function filtroSql(filtro: FiltroNotas): { where: string; params: SqlValue[] } {
   const condiciones: string[] = [];
   const params: SqlValue[] = [];
   if (filtro.etiqueta) {
@@ -52,7 +56,23 @@ export function listarNotas(db: Db, filtro: FiltroNotas = {}): Promise<NotaFicha
   if (filtro.tipo) {
     condiciones.push(`instr(trim(en), ' ') ${filtro.tipo === 'frase' ? '>' : '='} 0`);
   }
-  const where = condiciones.length > 0 ? `WHERE ${condiciones.join(' AND ')}` : '';
+  const busqueda = filtro.busqueda?.trim();
+  if (busqueda) {
+    // % y _ son comodines en LIKE: se escapan con ! para buscar el texto tal cual.
+    const patron = `%${busqueda.replace(/[!%_]/g, (c) => `!${c}`)}%`;
+    condiciones.push("(en LIKE ? ESCAPE '!' OR es LIKE ? ESCAPE '!')");
+    params.push(patron, patron);
+  }
+  if (filtro.soloMias) condiciones.push("origin != 'base'");
+  return {
+    where: condiciones.length > 0 ? `WHERE ${condiciones.join(' AND ')}` : '',
+    params,
+  };
+}
+
+// Palabras para Solo fichas y Revuelto, en el orden en que llegaron (el mazo va por temas).
+export function listarNotas(db: Db, filtro: FiltroNotas = {}): Promise<NotaFicha[]> {
+  const { where, params } = filtroSql(filtro);
   return db.getAllAsync<NotaFicha>(
     `SELECT id, en, es, example FROM notes ${where} ORDER BY rowid`,
     params,
