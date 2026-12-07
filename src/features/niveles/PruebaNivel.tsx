@@ -1,21 +1,22 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { Db } from '@/data/database';
 import { abrirDb } from '@/data/db';
-import { abrirNivel, notasDelNivel, pruebaQueToca } from '@/data/niveles';
+import { abrirNivel, notasConTema, pruebaQueToca } from '@/data/niveles';
 import type { Nivel } from '@/data/notas';
 import { aprobo, armarPrueba, type Pregunta } from '@/domain/niveles';
 import { BarraProgreso } from '@/ui/BarraProgreso';
 import { Boton } from '@/ui/Boton';
 import { Cartulina } from '@/ui/Cartulina';
 import { Encabezado } from '@/ui/Encabezado';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, resortes, tamanos, texto } from '@/ui/tokens';
+import { espacio, radios, resortes, tamanos, texto } from '@/ui/tokens';
 
 const ANCHO_MAXIMO = 440;
 // Si acierto, pasa sola a la siguiente; si fallo, espera a que vea la correcta.
@@ -52,7 +53,7 @@ export function PruebaNivel() {
       .then(async (db) => {
         const toca = await pruebaQueToca(db);
         if (!toca) return 'ninguna' as const;
-        return { db, ...toca, preguntas: armarPrueba(await notasDelNivel(db, toca.de)) };
+        return { db, ...toca, preguntas: armarPrueba(await notasConTema(db, toca.de)) };
       })
       .then((p) => vigente && setPrueba(p))
       .catch(() => vigente && setPrueba('fallo'));
@@ -199,23 +200,22 @@ export function PruebaNivel() {
             const correcta = resuelta && opcion === actual.correcta;
             const mal = resuelta && opcion === elegida && !correcta;
             return (
-              <Pressable
+              <Presionable
                 key={opcion}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: resuelta, selected: opcion === elegida }}
                 disabled={resuelta}
                 onPress={() => elegir(opcion)}
-                style={({ pressed }) => [
+                style={[
                   styles.opcion,
                   {
                     backgroundColor: c.superficie,
                     borderColor: correcta ? c.facil : mal ? c.otraVez : c.borde,
                     borderWidth: correcta || mal ? 2 : 1,
                   },
-                  pressed && styles.presionado,
                 ]}>
                 <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>{opcion}</Text>
-              </Pressable>
+              </Presionable>
             );
           })}
         </View>
@@ -266,6 +266,5 @@ const styles = StyleSheet.create({
     paddingVertical: espacio[3],
     borderRadius: radios.boton,
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
   centrado: { textAlign: 'center' },
 });

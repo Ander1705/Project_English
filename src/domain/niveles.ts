@@ -29,8 +29,31 @@ function seConfunden(a: NotaPrueba, b: NotaPrueba): boolean {
   return ingles(a) === ingles(b) || formas(b.es).some((f) => deA.has(f));
 }
 
-// Mitad inglés → español y mitad al revés. Las opciones falsas salen primero del mismo tema, para
-// que no se adivine por descarte.
+// Las 4 opciones para una palabra: la correcta y 3 falsas. Las falsas salen primero del mismo tema,
+// para que no se adivine por descarte. enIngles: la pregunta se ve en inglés (se responde en español).
+export function opcionesPara(
+  nota: NotaPrueba,
+  notas: readonly NotaPrueba[],
+  enIngles: boolean,
+  azar: () => number = Math.random,
+): string[] {
+  const respuesta = (n: NotaPrueba) => (enIngles ? n.es : n.en);
+  const otras = notas.filter((n) => !seConfunden(n, nota));
+  const candidatas = [
+    ...revolver(
+      otras.filter((n) => n.tema === nota.tema),
+      azar,
+    ),
+    ...revolver(
+      otras.filter((n) => n.tema !== nota.tema),
+      azar,
+    ),
+  ];
+  const falsas = [...new Set(candidatas.map(respuesta))].slice(0, 3);
+  return revolver([respuesta(nota), ...falsas], azar);
+}
+
+// Mitad inglés → español y mitad al revés.
 export function armarPrueba(
   notas: readonly NotaPrueba[],
   azar: () => number = Math.random,
@@ -40,25 +63,12 @@ export function armarPrueba(
     .slice(0, cuantas)
     .map((nota, i) => {
       const enIngles = i % 2 === 0;
-      const respuesta = (n: NotaPrueba) => (enIngles ? n.es : n.en);
-      const otras = notas.filter((n) => !seConfunden(n, nota));
-      const candidatas = [
-        ...revolver(
-          otras.filter((n) => n.tema === nota.tema),
-          azar,
-        ),
-        ...revolver(
-          otras.filter((n) => n.tema !== nota.tema),
-          azar,
-        ),
-      ];
-      const falsas = [...new Set(candidatas.map(respuesta))].slice(0, 3);
       return {
         id: nota.id,
         texto: enIngles ? nota.en : nota.es,
         enIngles,
-        correcta: respuesta(nota),
-        opciones: revolver([respuesta(nota), ...falsas], azar),
+        correcta: enIngles ? nota.es : nota.en,
+        opciones: opcionesPara(nota, notas, enIngles, azar),
       };
     });
 }

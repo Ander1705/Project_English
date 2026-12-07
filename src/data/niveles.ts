@@ -40,12 +40,13 @@ export async function pruebaQueToca(db: Db): Promise<{ de: Nivel; a: Nivel } | n
   return a && MAZOS[a] ? { de, a } : null;
 }
 
-// Todas las palabras del nivel (las del mazo y las mías), con un tema para las opciones falsas.
-export function notasDelNivel(db: Db, nivel: Nivel): Promise<NotaPrueba[]> {
+// Las palabras con un tema (para las opciones falsas): las de un nivel (las del mazo y las mías) o,
+// sin nivel, todas.
+export function notasConTema(db: Db, nivel?: Nivel): Promise<NotaPrueba[]> {
   return db.getAllAsync<NotaPrueba>(
     `SELECT n.id, n.en, n.es, (SELECT t.name FROM note_tags nt JOIN tags t ON t.id = nt.tag_id
       WHERE nt.note_id = n.id ORDER BY t.id LIMIT 1) AS tema
-    FROM notes n WHERE n.level = ?`,
-    [nivel],
+    FROM notes n${nivel ? ' WHERE n.level = ?' : ''}`,
+    nivel ? [nivel] : [],
   );
 }

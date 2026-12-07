@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -9,7 +10,13 @@ import {
   Text,
   View,
 } from 'react-native';
-import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
+import Animated, {
+  FadeInDown,
+  FadeInRight,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { pedirIA } from '@/ai';
@@ -17,16 +24,21 @@ import { frases } from '@/ai/prompts/frases';
 import type { Db } from '@/data/database';
 import { abrirDb } from '@/data/db';
 import { guardarRepaso, palabrasConocidas, sesionDeHoy, type FichaSesion } from '@/data/fichas';
+import { notasConTema } from '@/data/niveles';
+import { repasosPorDia } from '@/data/progreso';
 import { ejercicioDe, huecoEnFrase, NOMBRES_ETAPA, type Hueco } from '@/domain/ladder';
+import { opcionesPara, type NotaPrueba } from '@/domain/niveles';
+import { racha } from '@/domain/progreso';
 import { reencolar } from '@/domain/session';
 import type { Calificacion } from '@/domain/srs';
+import { diaBogota } from '@/domain/tiempo';
 import { callar } from '@/services/voz';
 import { Cartulina } from '@/ui/Cartulina';
 import { BarraProgreso } from '@/ui/BarraProgreso';
 import { Boton } from '@/ui/Boton';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
-import { espacio, resortes, texto } from '@/ui/tokens';
+import { espacio, radios, resortes, texto, tiempos } from '@/ui/tokens';
 
 import { EjercicioEscribir } from './EjercicioEscribir';
 import { EjercicioVoltear } from './EjercicioVoltear';
@@ -43,6 +55,19 @@ type Resumen = {
 const ANCHO_MAXIMO = 440;
 // Lo que ocupan, debajo de la ficha, la fila de Escuchar y los botones de calificar.
 const ALTO_DEBAJO = 150;
+// Lo que ocupan las 4 opciones (dos filas) debajo de la ficha.
+const ALTO_OPCIONES = 130;
+
+// Las 4 respuestas de cada ficha: en español si se ve el inglés (reconocer), en inglés si al revés.
+function opcionesDe(fichas: FichaSesion[], notas: NotaPrueba[]): Record<string, string[]> {
+  const porId = new Map(notas.map((n) => [n.id, n]));
+  return Object.fromEntries(
+    fichas.map((f) => {
+      const nota = porId.get(f.note_id) ?? { id: f.note_id, en: f.en, es: f.es, tema: null };
+      return [f.id, opcionesPara(nota, notas, f.direction === 'reconocer')];
+    }),
+  );
+}
 
 const entrada = FadeInRight.springify(resortes.entrada.duration).dampingRatio(
   resortes.entrada.dampingRatio,
@@ -50,6 +75,19 @@ const entrada = FadeInRight.springify(resortes.entrada.duration).dampingRatio(
 const entradaResumen = FadeInDown.springify(resortes.entrada.duration).dampingRatio(
   resortes.entrada.dampingRatio,
 );
+
+// La racha llega un momento después del resumen y se asienta con un rebote corto (una vez al día).
+// Con movimiento reducido, Reanimated la deja en su sitio sin animar.
+const rachaConRebote = () => {
+  'worklet';
+  return {
+    initialValues: { opacity: 0, transform: [{ scale: 0.85 }] },
+    animations: {
+      opacity: withDelay(tiempos.lento, withTiming(1, { duration: tiempos.rapido })),
+      transform: [{ scale: withDelay(tiempos.lento, withSpring(1, resortes.rebote)) }],
+    },
+  };
+};
 
 export function Sesion() {
   const { c } = useTema();
@@ -71,14 +109,25 @@ export function Sesion() {
   const desde = useRef(0);
   // Frases nuevas de la IA para "Completa la frase" (etapa 4), por ficha.
   const [huecosIA, setHuecosIA] = useState<Record<string, Hueco>>({});
+  // La racha antes de empezar y al terminar: si hoy es el primer día que estudio, sube.
+  const rachaAntes = useRef(0);
+  const [rachaFinal, setRachaFinal] = useState<{ dias: number; subio: boolean } | null>(null);
+  // Las 4 respuestas para elegir en "Reconocer" y "Recordar", por ficha.
+  const [opciones, setOpciones] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     let vigente = true;
     (async () => {
       const abierta = await abrirDb();
-      const sesion = await sesionDeHoy(abierta, Date.now());
+      const [sesion, notas, repasos] = await Promise.all([
+        sesionDeHoy(abierta, Date.now()),
+        notasConTema(abierta),
+        repasosPorDia(abierta),
+      ]);
       if (!vigente) return;
+      rachaAntes.current = racha(repasos.keys(), diaBogota(Date.now())).actual;
       setDb(abierta);
+      setOpciones(opcionesDe(sesion.fichas, notas));
       setCola(sesion.fichas);
       setAtrasadas(sesion.atrasadas);
       void prepararFrases(abierta, sesion.fichas);
@@ -119,10 +168,17 @@ export function Sesion() {
   const actual = cola?.[pos];
   const terminada = cola !== null && cola.length > 0 && pos >= cola.length;
 
-  // Una vibración de logro al terminar, una sola vez.
+  // Una vibración de logro al terminar, una sola vez, y la racha de hoy.
   useEffect(() => {
-    if (terminada) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }, [terminada]);
+    if (!terminada || !db) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    repasosPorDia(db)
+      .then((repasos) => {
+        const dias = racha(repasos.keys(), diaBogota(Date.now())).actual;
+        setRachaFinal({ dias, subio: dias > rachaAntes.current });
+      })
+      .catch(() => {});
+  }, [terminada, db]);
 
   const calificar = async (calificacion: Calificacion) => {
     if (!db || !actual || ocupado) return;
@@ -191,6 +247,23 @@ export function Sesion() {
   } else if (terminada) {
     contenido = (
       <Animated.View entering={entradaResumen} style={styles.resumen}>
+        {rachaFinal && rachaFinal.dias > 0 ? (
+          <Animated.View
+            entering={rachaConRebote}
+            accessibilityLiveRegion="polite"
+            style={[styles.racha, { backgroundColor: c.acentoSuave }]}>
+            <SymbolView
+              name={{ ios: 'flame.fill', android: 'local_fire_department', web: 'whatshot' }}
+              tintColor={c.acento}
+              size={26}
+            />
+            <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>
+              {`${rachaFinal.subio ? '¡Tu racha sube a' : 'Llevas'} ${rachaFinal.dias} ${
+                rachaFinal.dias === 1 ? 'día' : 'días'
+              }${rachaFinal.subio ? '!' : ' seguidos.'}`}
+            </Text>
+          </Animated.View>
+        ) : null}
         <Cartulina
           style={{ width: Math.min(zona.ancho, ANCHO_MAXIMO) }}
           cabecera={<Text style={[texto.etiqueta, { color: c.textoSuave }]}>Sesión de hoy</Text>}>
@@ -234,8 +307,15 @@ export function Sesion() {
             ficha={actual}
             tipo={ejercicio.tipo}
             ancho={ancho}
-            alto={Math.max(220, Math.min(ancho * 1.25, zona.alto - ALTO_DEBAJO))}
+            alto={Math.max(
+              220,
+              Math.min(
+                ancho * 1.25,
+                zona.alto - ALTO_DEBAJO - (opciones[actual.id] ? ALTO_OPCIONES : 0),
+              ),
+            )}
             ocupado={ocupado}
+            opciones={opciones[actual.id]}
             onCalificar={(cal) => void calificar(cal)}
           />
         ) : (
@@ -300,6 +380,14 @@ const styles = StyleSheet.create({
   },
   ejercicio: { alignSelf: 'stretch', alignItems: 'center' },
   resumen: { alignItems: 'center', gap: espacio[5] },
+  racha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacio[2],
+    paddingHorizontal: espacio[4],
+    paddingVertical: espacio[2],
+    borderRadius: radios.pildora,
+  },
   aviso: { alignItems: 'center', gap: espacio[4], paddingHorizontal: espacio[4] },
   centrado: { textAlign: 'center' },
 });
