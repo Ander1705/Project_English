@@ -21,6 +21,7 @@ import { espacio, radios, tamanos, texto, tiempos } from '@/ui/tokens';
 
 import { AjustesEstudio } from './AjustesEstudio';
 import { AjustesIA } from './AjustesIA';
+import { AjustesRespaldo } from './AjustesRespaldo';
 
 const FRASE_DE_PRUEBA = 'Hello! Nice to meet you. How are you today?';
 
@@ -48,6 +49,8 @@ export function Ajustes() {
   const [busquedas, setBusquedas] = useState(0);
   // La lista de voces se ve plegada: solo la elegida, hasta que se toca para cambiarla.
   const [abierta, setAbierta] = useState(false);
+  // Sube al cargar un respaldo: las secciones vuelven a leer sus ajustes.
+  const [cargas, setCargas] = useState(0);
 
   useEffect(() => {
     let vigente = true;
@@ -174,7 +177,7 @@ export function Ajustes() {
     <SafeAreaView style={[styles.pantalla, { backgroundColor: c.fondo }]}>
       <Encabezado titulo="Ajustes" />
       <ScrollView contentContainerStyle={styles.contenido}>
-        <AjustesEstudio />
+        <AjustesEstudio key={`estudio-${cargas}`} />
         <Text accessibilityRole="header" style={[texto.encabezado, { color: c.texto }]}>
           Voz en inglés
         </Text>
@@ -192,7 +195,10 @@ export function Ajustes() {
         <Boton etiqueta="Abrir voces del celular" onPress={abrirVocesDelCelular} />
 
         <View style={[styles.separador, { backgroundColor: c.separador }]} />
-        <AjustesIA />
+        <AjustesIA key={`ia-${cargas}`} />
+
+        <View style={[styles.separador, { backgroundColor: c.separador }]} />
+        <AjustesRespaldo alCargar={() => setCargas((n) => n + 1)} />
       </ScrollView>
     </SafeAreaView>
   );

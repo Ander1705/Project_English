@@ -23,3 +23,25 @@ export function inicioDelMesBogota(ms: number): number {
   const d = new Date(ms - BOGOTA);
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) + BOGOTA;
 }
+
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+// "2026-12-07" → "lunes 7 de diciembre"
+export function fechaLarga(dia: string): string {
+  const d = new Date(`${dia}T00:00:00Z`);
+  return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
+}

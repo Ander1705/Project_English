@@ -23,7 +23,7 @@ import {
   type DiaCalendario,
   type Racha,
 } from '@/domain/progreso';
-import { diaBogota } from '@/domain/tiempo';
+import { diaBogota, fechaLarga } from '@/domain/tiempo';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
@@ -32,28 +32,6 @@ const SEMANAS = 16;
 // El mismo azul, de claro a oscuro: más repasos, más tinta (en oscuro, más brillo).
 const TINTA = [0, 0.3, 0.55, 0.8, 1];
 const LETRAS_DIA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-// "2026-12-07" → "lunes 7 de diciembre"
-function fechaLarga(dia: string): string {
-  const d = new Date(`${dia}T00:00:00Z`);
-  return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
-}
-
 const veces = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
 
 const entrada = (orden: number) =>
