@@ -24,12 +24,13 @@ export type Significado = Explicacion['significados'][number];
 // Más adelante, "Autocompletar ficha" y "Agregar con un solo idioma" usan esta misma llamada.
 export const explicar: FuncionIA<string, Explicacion> = {
   id: 'explicar',
-  version: 2,
+  // 3: los modelos rápidos daban solo 2 significados; ahora se piden los comunes, también en frases.
+  version: 3,
   sistema: `Eres un diccionario inglés-español para un hispanohablante de Colombia que está empezando a aprender inglés (nivel A1).
 Te doy una palabra o frase en inglés o en español. Responde solo con JSON válido, sin texto adicional, con esta forma:
 {"significados":[{"en":"","es":"","tipo":"","cuando":"","nivel":"A1","ejemplos":[{"en":"","es":""}]}]}
 Reglas:
-- Da los significados más comunes, del más usado al menos usado, máximo 6. Si te doy una palabra en español, da las palabras o frases en inglés que se usan para decirla.
+- Da todos los significados comunes que un estudiante se va a encontrar, del más usado al menos usado: normalmente entre 3 y 6 si la palabra tiene varios usos, incluidos los de frases muy usadas (por ejemplo, "What about you?"). Si solo tiene uno, da uno. Máximo 6. Si te doy una palabra en español, da las palabras o frases en inglés que se usan para decirla.
 - en: la palabra o frase en inglés, bien escrita (si es una oración, con mayúscula y signos). es: la traducción corta, como se dice en Colombia.
 - tipo: en español y en una palabra: verbo, sustantivo, adjetivo, adverbio, preposición, pronombre, expresión o frase.
 - cuando: una frase corta y sencilla en español que explica cuándo se usa ese significado.

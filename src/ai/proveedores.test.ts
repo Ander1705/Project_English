@@ -58,7 +58,7 @@ test('Claude: cada error con su mensaje', async () => {
   expect(await motivo(claude.generar(pedido, null))).toEqual(['sin-clave', undefined]);
 });
 
-test('Gemini: si el modelo principal está saturado, responde el de respaldo', async () => {
+test('Gemini: si el modelo principal está saturado, responde el siguiente sin esperar', async () => {
   const llamadas = servidor(
     { estado: 503, cuerpo: { error: { message: 'overloaded', status: 'UNAVAILABLE' } } },
     {
@@ -84,46 +84,51 @@ test('Gemini: si el primer modelo llegó a su límite gratuito, responde el segu
     { estado: 200, cuerpo: { candidates: [{ content: { parts: [{ text: '{}' }] } }] } },
   );
   expect((await gemini.generar(pedido, 'clave')).modelo).toBe('gemini-3.5-flash-lite');
+  // Uno agotado y los otros saturados: el aviso es el del límite (espera un minuto).
   servidor(
     { estado: 429, cuerpo: { error: { message: 'quota', status: 'RESOURCE_EXHAUSTED' } } },
-    { estado: 429, cuerpo: { error: { message: 'quota', status: 'RESOURCE_EXHAUSTED' } } },
+    { estado: 503, cuerpo: { error: { message: 'overloaded', status: 'UNAVAILABLE' } } },
+    { estado: 503, cuerpo: { error: { message: 'overloaded', status: 'UNAVAILABLE' } } },
   );
   expect((await motivo(gemini.generar(pedido, 'clave')))?.[0]).toBe('limite');
 });
 
 test('Gemini: los errores llevan el detalle del servidor', async () => {
-  servidor({
+  // Clave mala: no se le pregunta a nadie más, todos dirían lo mismo.
+  const llamadas = servidor({
     estado: 400,
     cuerpo: { error: { message: 'API key not valid.', status: 'INVALID_ARGUMENT' } },
   });
   expect(await motivo(gemini.generar(pedido, 'mala'))).toEqual([
     'clave',
-    'gemini-3.6-flash: 400 INVALID_ARGUMENT API key not valid.',
+    'gemini-3.1-flash-lite: 400 INVALID_ARGUMENT API key not valid.',
   ]);
-  // Los dos modelos fallan: queda el último error.
-  servidor(
-    { estado: 404, cuerpo: { error: { message: 'not found', status: 'NOT_FOUND' } } },
-    { estado: 404, cuerpo: { error: { message: 'not found', status: 'NOT_FOUND' } } },
-  );
+  expect(llamadas).toHaveLength(1);
+  // Todos los modelos fallan: queda el error del último.
+  const noExiste = {
+    estado: 404,
+    cuerpo: { error: { message: 'not found', status: 'NOT_FOUND' } },
+  };
+  servidor(noExiste, noExiste, noExiste);
   expect(await motivo(gemini.generar(pedido, 'clave'))).toEqual([
     'red',
-    'gemini-3.5-flash-lite: 404 NOT_FOUND not found',
+    'gemini-3.6-flash: 404 NOT_FOUND not found',
   ]);
   globalThis.fetch = jest.fn(async () => {
     throw new TypeError('Network request failed');
   }) as unknown as typeof fetch;
   expect(await motivo(gemini.generar(pedido, 'clave'))).toEqual([
     'red',
-    'gemini-3.5-flash-lite: Network request failed',
+    'gemini-3.6-flash: Network request failed',
   ]);
 });
 
-test('Gemini: si el primer modelo no responde a tiempo, contesta el segundo', async () => {
-  let llamadas = 0;
-  globalThis.fetch = jest.fn(async (_url: string, opciones: RequestInit) => {
-    llamadas += 1;
-    if (llamadas === 1) {
-      // Se queda pegado hasta que la app corta la espera.
+test('Gemini: si el primero tarda, también le pregunta al segundo y gana el que conteste antes', async () => {
+  const llamadas: string[] = [];
+  globalThis.fetch = jest.fn(async (url: string, opciones: RequestInit) => {
+    llamadas.push(url);
+    if (llamadas.length === 1) {
+      // En la fila del plan gratuito: no contesta hasta que la app corta la espera.
       return new Promise((_listo, falla) =>
         opciones.signal?.addEventListener('abort', () => falla(new Error('aborted'))),
       );
@@ -136,11 +141,25 @@ test('Gemini: si el primer modelo no responde a tiempo, contesta el segundo', as
   }) as unknown as typeof fetch;
   jest.useFakeTimers();
   const respuesta = gemini.generar(pedido, 'clave');
-  await jest.advanceTimersByTimeAsync(15_000);
-  jest.useRealTimers();
+  await jest.advanceTimersByTimeAsync(1_999);
+  expect(llamadas).toHaveLength(1);
+  await jest.advanceTimersByTimeAsync(1);
   expect(await respuesta).toEqual({
     texto: '{"ok":true}',
     modelo: 'gemini-3.5-flash-lite',
     uso: { entrada: 0, salida: 0 },
   });
+  // Ya hubo respuesta: el tercero nunca arranca.
+  await jest.advanceTimersByTimeAsync(20_000);
+  jest.useRealTimers();
+  expect(llamadas).toHaveLength(2);
+});
+
+test('Gemini: la foto la lee primero el modelo que mejor entiende la letra', async () => {
+  const llamadas = servidor({
+    estado: 200,
+    cuerpo: { candidates: [{ content: { parts: [{ text: '{}' }] } }] },
+  });
+  await gemini.generar({ ...pedido, imagen: { base64: 'AAAA', tipo: 'image/jpeg' } }, 'clave');
+  expect(llamadas[0]).toContain('gemini-3.6-flash');
 });
