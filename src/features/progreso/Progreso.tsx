@@ -6,6 +6,8 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { abrirDb } from '@/data/db';
+import { pruebaQueToca } from '@/data/niveles';
+import type { Nivel } from '@/data/notas';
 import {
   dominioPorNivel,
   masDificiles,
@@ -15,6 +17,7 @@ import {
   type DominioNivel,
 } from '@/data/progreso';
 import { NOMBRES_ETAPA } from '@/domain/ladder';
+import { UMBRAL_PRUEBA } from '@/domain/niveles';
 import {
   calendario,
   nivelDeCalor,
@@ -24,6 +27,7 @@ import {
   type Racha,
 } from '@/domain/progreso';
 import { diaBogota, fechaLarga } from '@/domain/tiempo';
+import { Boton } from '@/ui/Boton';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
@@ -45,6 +49,8 @@ type Datos = {
   etapas: number[];
   niveles: DominioNivel[];
   dificiles: Dificil[];
+  // La prueba para pasar al nivel siguiente, si hay uno con mazo.
+  prueba: { de: Nivel; a: Nivel } | null;
 };
 
 // Mi progreso: la racha, los días que estudié, cuánto domino de cada nivel y lo que más me cuesta.
@@ -60,11 +66,12 @@ export function Progreso() {
       let vigente = true;
       (async () => {
         const db = await abrirDb();
-        const [repasos, etapas, niveles, dificiles] = await Promise.all([
+        const [repasos, etapas, niveles, dificiles, prueba] = await Promise.all([
           repasosPorDia(db),
           palabrasPorEtapa(db),
           dominioPorNivel(db),
           masDificiles(db),
+          pruebaQueToca(db),
         ]);
         const hoy = diaBogota(Date.now());
         if (!vigente) return;
@@ -74,6 +81,7 @@ export function Progreso() {
           etapas,
           niveles,
           dificiles,
+          prueba,
         });
       })().catch(() => vigente && setFallo(true));
       return () => {
@@ -103,7 +111,8 @@ export function Progreso() {
   } else if (!datos) {
     contenido = <ActivityIndicator color={c.acento} style={styles.cargando} />;
   } else {
-    const { racha: r, semanas, etapas, niveles, dificiles } = datos;
+    const { racha: r, semanas, etapas, niveles, dificiles, prueba } = datos;
+    const dominioDe = prueba ? niveles.find((n) => n.nivel === prueba.de) : undefined;
     const pasados = semanas.flat().filter((d) => !d.futuro);
     const estudiados = pasados.filter((d) => d.repasos > 0).length;
     const maxEtapa = Math.max(1, ...etapas);
@@ -255,6 +264,19 @@ export function Progreso() {
               Una palabra está dominada cuando llega a la etapa 4 y la recuerdas aunque pasen 3
               semanas sin verla.
             </Text>
+            {prueba ? (
+              <>
+                <Text style={[texto.cuerpo, { color: c.texto }]}>
+                  {porcentaje(dominioDe?.dominadas ?? 0, dominioDe?.total ?? 0) >= UMBRAL_PRUEBA
+                    ? `Ya dominas buena parte de ${prueba.de}. Haz la prueba y abre ${prueba.a}.`
+                    : `¿Ya sabes ${prueba.de} de tus clases? Haz la prueba y abre ${prueba.a} de una vez.`}
+                </Text>
+                <Boton
+                  etiqueta={`Hacer la prueba de ${prueba.de}`}
+                  onPress={() => router.push('/prueba')}
+                />
+              </>
+            ) : null}
           </>,
         )}
 

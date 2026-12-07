@@ -9,13 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import Animated, {
-  FadeInDown,
-  FadeInRight,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { pedirIA } from '@/ai';
@@ -28,10 +22,11 @@ import { reencolar } from '@/domain/session';
 import type { Calificacion } from '@/domain/srs';
 import { callar } from '@/services/voz';
 import { Cartulina } from '@/ui/Cartulina';
+import { BarraProgreso } from '@/ui/BarraProgreso';
 import { Boton } from '@/ui/Boton';
 import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
-import { espacio, resortes, texto, tiempos } from '@/ui/tokens';
+import { espacio, resortes, texto } from '@/ui/tokens';
 
 import { EjercicioEscribir } from './EjercicioEscribir';
 import { EjercicioVoltear } from './EjercicioVoltear';
@@ -55,24 +50,6 @@ const entrada = FadeInRight.springify(resortes.entrada.duration).dampingRatio(
 const entradaResumen = FadeInDown.springify(resortes.entrada.duration).dampingRatio(
   resortes.entrada.dampingRatio,
 );
-
-// Barra de progreso: solo crece, con una transición corta.
-function Progreso({ hechas, total }: { hechas: number; total: number }) {
-  const { c } = useTema();
-  const fraccion = useSharedValue(0);
-  useEffect(() => {
-    fraccion.set(withTiming(total === 0 ? 0 : hechas / total, { duration: tiempos.normal }));
-  }, [fraccion, hechas, total]);
-  const relleno = useAnimatedStyle(() => ({ width: `${fraccion.get() * 100}%` }));
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: total, now: hechas }}
-      style={[styles.pista, { backgroundColor: c.pista }]}>
-      <Animated.View style={[styles.relleno, { backgroundColor: c.acento }, relleno]} />
-    </View>
-  );
-}
 
 export function Sesion() {
   const { c } = useTema();
@@ -288,7 +265,7 @@ export function Sesion() {
           ) : null
         }
       />
-      {total > 0 ? <Progreso hechas={Math.min(pos, total)} total={total} /> : null}
+      {total > 0 ? <BarraProgreso hechas={Math.min(pos, total)} total={total} /> : null}
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <ScrollView
           style={styles.flex}
@@ -322,9 +299,6 @@ const styles = StyleSheet.create({
     paddingVertical: espacio[4],
   },
   ejercicio: { alignSelf: 'stretch', alignItems: 'center' },
-  pista: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  // Elemento sin hijos y fuera del flujo: animar su ancho no mueve nada más.
-  relleno: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 3 },
   resumen: { alignItems: 'center', gap: espacio[5] },
   aviso: { alignItems: 'center', gap: espacio[4], paddingHorizontal: espacio[4] },
   centrado: { textAlign: 'center' },

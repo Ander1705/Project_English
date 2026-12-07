@@ -8,8 +8,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { preferencias } from '@/data/ajustes';
 import { abrirDb } from '@/data/db';
 import { contarNotas, sesionDeHoy } from '@/data/fichas';
-import { repasosPorDia } from '@/data/progreso';
-import { racha, type Racha } from '@/domain/progreso';
+import { pruebaQueToca } from '@/data/niveles';
+import type { Nivel } from '@/data/notas';
+import { dominioPorNivel, repasosPorDia } from '@/data/progreso';
+import { UMBRAL_PRUEBA } from '@/domain/niveles';
+import { porcentaje, racha, type Racha } from '@/domain/progreso';
 import { diaBogota } from '@/domain/tiempo';
 import { programarRecordatorio } from '@/services/recordatorio';
 import { Cartulina } from '@/ui/Cartulina';
@@ -64,6 +67,7 @@ export default function Inicio() {
   const [total, setTotal] = useState<number | null>(null);
   const [deHoy, setDeHoy] = useState<number | null>(null);
   const [dias, setDias] = useState<Racha | null>(null);
+  const [propuesta, setPropuesta] = useState<{ de: Nivel; a: Nivel } | null>(null);
 
   // Abrir la base aquí también prepara el mazo la primera vez, antes de entrar a estudiar.
   // Se vuelve a contar al regresar: después de estudiar o de agregar palabras cambia.
@@ -77,9 +81,11 @@ export default function Inicio() {
             sesionDeHoy(db, Date.now()),
             repasosPorDia(db),
             preferencias(db),
+            pruebaQueToca(db),
+            dominioPorNivel(db),
           ]),
         )
-        .then(([n, sesion, repasos, p]) => {
+        .then(([n, sesion, repasos, p, prueba, niveles]) => {
           const r = racha(repasos.keys(), diaBogota(Date.now()));
           // Al volver de estudiar, el aviso de hoy ya sobra: se programa desde mañana.
           programarRecordatorio(p.recordatorio, r.hoyEstudiado).catch(() => {});
@@ -87,6 +93,13 @@ export default function Inicio() {
           setTotal(n);
           setDeHoy(sesion.fichas.length);
           setDias(r);
+          // Con el 70 % del nivel dominado, Inicio propone la prueba para pasar al siguiente.
+          const nivel = niveles.find((x) => x.nivel === prueba?.de);
+          setPropuesta(
+            prueba && nivel && porcentaje(nivel.dominadas, nivel.total) >= UMBRAL_PRUEBA
+              ? prueba
+              : null,
+          );
         })
         .catch(() => {});
       return () => {
@@ -179,6 +192,34 @@ export default function Inicio() {
           </Pressable>
         </Animated.View>
 
+        {propuesta ? (
+          <Animated.View entering={entrada(1)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`¿Pasamos a ${propuesta.a}? Ya dominas buena parte de ${propuesta.de}. Hacer la prueba`}
+              onPress={() => router.push('/prueba')}
+              style={({ pressed }) => [
+                styles.propuesta,
+                { backgroundColor: c.acentoSuave, borderColor: c.acento },
+                pressed && styles.presionado,
+              ]}>
+              <SymbolView
+                name={{ ios: 'trophy', android: 'emoji_events', web: 'emoji_events' }}
+                tintColor={c.acento}
+                size={26}
+              />
+              <View style={styles.titulo}>
+                <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>
+                  {`¿Pasamos a ${propuesta.a}?`}
+                </Text>
+                <Text style={[texto.nota, { color: c.textoSuave }]}>
+                  {`Ya dominas buena parte de ${propuesta.de}. Haz la prueba.`}
+                </Text>
+              </View>
+            </Pressable>
+          </Animated.View>
+        ) : null}
+
         <View style={styles.accesos}>
           {ACCESOS.map((a, i) => (
             <Animated.View key={a.titulo} entering={entrada(i + 1)} style={styles.acceso}>
@@ -252,6 +293,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: espacio[4],
     gap: espacio[1],
+  },
+  propuesta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacio[3],
+    borderRadius: radios.tarjeta,
+    borderWidth: 1,
+    padding: espacio[4],
   },
   // Abajo a la derecha, fuera del scroll para que siempre se vea.
   agregar: {

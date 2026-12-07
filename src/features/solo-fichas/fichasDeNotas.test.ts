@@ -1,4 +1,6 @@
-import { fichasDeNotas, porDominio, revolver } from './fichasDeNotas';
+import { revolver } from '@/domain/azar';
+
+import { fichasDeNotas, porDominio } from './fichasDeNotas';
 
 const notas = [
   {

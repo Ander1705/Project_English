@@ -33,16 +33,6 @@ export function fichasDeNotas(
   });
 }
 
-// Revuelto: las mismas fichas en otro orden (barajadas como cartas, todas con la misma probabilidad).
-export function revolver<T>(lista: T[], azar: () => number = Math.random): T[] {
-  const copia = [...lista];
-  for (let i = copia.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(azar() * (i + 1));
-    [copia[i], copia[j]] = [copia[j]!, copia[i]!];
-  }
-  return copia;
-}
-
 // Solo fichas: cada vez en otro orden, pero las que dominas tienden a quedar al final. Es un sorteo
 // con peso: una ficha que aguanta 21 días sin repaso (dominada) pesa la cuarta parte que una nueva
 // o una que te cuesta, así que le gana el turno a una de esas solo 1 de cada 5 veces.

@@ -13,6 +13,7 @@ import {
   type Etiqueta,
   type FiltroNotas,
 } from '@/data/fichas';
+import { revolver } from '@/domain/azar';
 import { DIA } from '@/domain/tiempo';
 import { callar, hablar } from '@/services/voz';
 import { CardStack, type Lado } from '@/ui/CardStack';
@@ -22,13 +23,7 @@ import { Encabezado } from '@/ui/Encabezado';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
 
-import {
-  fichasDeNotas,
-  porDominio,
-  revolver,
-  type Direccion,
-  type FichaSolo,
-} from './fichasDeNotas';
+import { fichasDeNotas, porDominio, type Direccion, type FichaSolo } from './fichasDeNotas';
 
 const DIRECCIONES: Record<Direccion, { texto: string; siguiente: Direccion }> = {
   enEs: { texto: 'Inglés → Español', siguiente: 'esEn' },
