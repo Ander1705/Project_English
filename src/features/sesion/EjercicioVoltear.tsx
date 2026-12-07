@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -116,6 +117,9 @@ export function EjercicioVoltear({
               <Presionable
                 key={opcion}
                 accessibilityRole="button"
+                accessibilityLabel={
+                  esLaCorrecta ? `${opcion}, correcta` : fallada ? `${opcion}, incorrecta` : opcion
+                }
                 accessibilityState={{ disabled: volteada, selected: opcion === elegida }}
                 disabled={volteada}
                 onPress={() => elegir(opcion)}
@@ -128,7 +132,19 @@ export function EjercicioVoltear({
                     opacity: volteada && !esLaCorrecta && !fallada ? 0.55 : 1,
                   },
                 ]}>
-                <Text style={[texto.cuerpoFuerte, styles.centrado, { color: c.texto }]}>
+                {/* El ícono dice cuál era y cuál fallé sin depender solo del color. */}
+                {esLaCorrecta || fallada ? (
+                  <SymbolView
+                    name={
+                      esLaCorrecta
+                        ? { ios: 'checkmark', android: 'check', web: 'check' }
+                        : { ios: 'xmark', android: 'close', web: 'close' }
+                    }
+                    tintColor={esLaCorrecta ? c.facil : c.otraVez}
+                    size={20}
+                  />
+                ) : null}
+                <Text style={[texto.cuerpoFuerte, styles.textoOpcion, { color: c.texto }]}>
                   {opcion}
                 </Text>
               </Presionable>
@@ -165,12 +181,15 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '45%',
     minHeight: tamanos.toque,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: espacio[1],
     paddingHorizontal: espacio[3],
     paddingVertical: espacio[2],
     borderRadius: radios.boton,
   },
-  centrado: { textAlign: 'center' },
+  textoOpcion: { flexShrink: 1, textAlign: 'center' },
   calificar: {
     alignSelf: 'stretch',
     transitionProperty: 'opacity',

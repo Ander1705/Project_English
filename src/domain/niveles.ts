@@ -38,18 +38,17 @@ export function opcionesPara(
   azar: () => number = Math.random,
 ): string[] {
   const respuesta = (n: NotaPrueba) => (enIngles ? n.es : n.en);
-  const otras = notas.filter((n) => !seConfunden(n, nota));
-  const candidatas = [
-    ...revolver(
-      otras.filter((n) => n.tema === nota.tema),
-      azar,
-    ),
-    ...revolver(
-      otras.filter((n) => n.tema !== nota.tema),
-      azar,
-    ),
-  ];
-  const falsas = [...new Set(candidatas.map(respuesta))].slice(0, 3);
+  // Se revisan al azar y se para al tener 3: con miles de palabras, revolverlas y compararlas
+  // todas trabaría la apertura de la sesión.
+  const falsas = new Set<string>();
+  const tomar = (lista: readonly NotaPrueba[]) => {
+    for (const n of revolver(lista, azar)) {
+      if (falsas.size === 3) return;
+      if (!seConfunden(n, nota)) falsas.add(respuesta(n));
+    }
+  };
+  tomar(notas.filter((n) => n.tema === nota.tema));
+  if (falsas.size < 3) tomar(notas.filter((n) => n.tema !== nota.tema));
   return revolver([respuesta(nota), ...falsas], azar);
 }
 
