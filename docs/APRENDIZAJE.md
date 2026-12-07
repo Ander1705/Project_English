@@ -328,6 +328,20 @@ En Solo fichas el orden ya no es siempre el mismo: se sortea, pero las palabras 
 
 Todos los botones usan una sola pieza, `Presionable`: al tocar se hunden un poquito (97 %) con un resorte y vuelven al soltar. La animación corre en el **hilo de la interfaz**, así que se ve suave aunque la app esté ocupada cargando datos. Si activas "Reducir movimiento", los giros y rebotes se cambian por fundidos cortos.
 
+### La IA casi al instante
+
+Cuando pediste que la IA fuera más rápida, primero se midió dónde se iba el tiempo. La sorpresa: no era el modelo, era la **fila** del plan gratuito. A veces tu consulta espera casi un minuto antes de que alguien la atienda, y la app la esperaba hasta 15 segundos antes de probar otro modelo.
+
+La solución se parece a pedir un taxi en dos aplicaciones a la vez:
+
+```
+0 s   ──► le pregunto al modelo rápido A
+2 s   ──► ¿A no ha contestado? le pregunto también a B (A sigue en lo suyo)
+        ──► uso la primera respuesta que llegue; la otra se ignora
+```
+
+Además, los modelos ligeros ("Lite") van primero: escriben más rápido y, para palabras de A1, contestan igual de bien. Antes de este cambio una búsqueda tardaba de 9 a 52 segundos; ahora la mitad tarda 1 o 2 segundos.
+
 ### Lo que encontró la revisión final
 
 - **No comparar con todo.** Para armar las 4 opciones, la app revisaba todas tus palabras para cada ficha. Con 5.000 palabras tardaba 60 ms en el computador (mucho más en un celular sencillo). Ahora se detiene al encontrar 3 opciones: 5 ms.
