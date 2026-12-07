@@ -66,7 +66,7 @@ const ACCESOS: Acceso[] = [
 export default function Inicio() {
   const { c } = useTema();
   const [total, setTotal] = useState<number | null>(null);
-  const [deHoy, setDeHoy] = useState<number | null>(null);
+  const [hoy, setHoy] = useState<{ repasos: number; nuevas: number } | null>(null);
   const [dias, setDias] = useState<Racha | null>(null);
   const [propuesta, setPropuesta] = useState<{ de: Nivel; a: Nivel } | null>(null);
 
@@ -92,7 +92,11 @@ export default function Inicio() {
           programarRecordatorio(p.recordatorio, r.hoyEstudiado).catch(() => {});
           if (!vigente) return;
           setTotal(n);
-          setDeHoy(sesion.fichas.length);
+          // Igual que al guardar el repaso: nueva = reconocer sin estudiar todavía.
+          const nuevas = sesion.fichas.filter(
+            (f) => f.state === 0 && f.direction === 'reconocer',
+          ).length;
+          setHoy({ nuevas, repasos: sesion.fichas.length - nuevas });
           setDias(r);
           // Con el 70 % del nivel dominado, Inicio propone la prueba para pasar al siguiente.
           const nivel = niveles.find((x) => x.nivel === prueba?.de);
@@ -109,12 +113,20 @@ export default function Inicio() {
     }, []),
   );
 
-  const resumenHoy =
-    deHoy === null
-      ? ' '
+  const deHoy = hoy ? hoy.repasos + hoy.nuevas : null;
+  // Un renglón por cosa, escritos en la cartulina como una lista.
+  const renglonesHoy =
+    !hoy || deHoy === null
+      ? [' ']
       : deHoy === 0
-        ? 'Nada pendiente por hoy. ¡Bien hecho!'
-        : `${deHoy} ${deHoy === 1 ? 'ficha' : 'fichas'}, unos ${minutos(deHoy)} ${minutos(deHoy) === 1 ? 'minuto' : 'minutos'}`;
+        ? ['Nada pendiente por hoy', '¡Bien hecho!']
+        : [
+            hoy.repasos > 0 && `${hoy.repasos} ${hoy.repasos === 1 ? 'repaso' : 'repasos'}`,
+            hoy.nuevas > 0 &&
+              `${hoy.nuevas} ${hoy.nuevas === 1 ? 'palabra nueva' : 'palabras nuevas'}`,
+            `Unos ${minutos(deHoy)} ${minutos(deHoy) === 1 ? 'minuto' : 'minutos'}`,
+          ].filter((r): r is string => Boolean(r));
+  const resumenHoy = renglonesHoy.join('. ');
 
   return (
     <SafeAreaView style={[styles.pantalla, { backgroundColor: c.fondo }]}>
@@ -171,15 +183,33 @@ export default function Inicio() {
           <Text style={[texto.cuerpo, { color: c.textoSuave }]}>Buscar una palabra o frase</Text>
         </Presionable>
 
-        <Animated.View entering={entrada(0)}>
+        {/* La sesión crece hasta llenar lo que sobra de la pantalla: es lo principal de Inicio. */}
+        <Animated.View entering={entrada(0)} style={styles.hoy}>
           <Presionable
             accessibilityRole="button"
             accessibilityLabel={`Empezar sesión de hoy. ${resumenHoy}`}
-            onPress={() => router.push('/sesion')}>
+            onPress={() => router.push('/sesion')}
+            style={styles.crece}>
             <Cartulina
+              style={styles.crece}
               cabecera={<Text style={[texto.etiqueta, { color: c.textoSuave }]}>Hoy</Text>}>
-              <Text style={[texto.fraseFicha, { color: c.texto }]}>Empezar sesión de hoy</Text>
-              <Text style={[texto.cuerpoFicha, { color: c.textoSuave }]}>{resumenHoy}</Text>
+              <View style={styles.hoyCuerpo}>
+                <View>
+                  <Text style={[texto.fraseFicha, { color: c.texto }]}>Empezar sesión de hoy</Text>
+                  {renglonesHoy.map((r) => (
+                    <Text key={r} style={[texto.cuerpoFicha, { color: c.textoSuave }]}>
+                      {r}
+                    </Text>
+                  ))}
+                </View>
+                <View style={[styles.empezar, { backgroundColor: c.acento }]}>
+                  <SymbolView
+                    name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }}
+                    tintColor={c.sobreAcento}
+                    size={34}
+                  />
+                </View>
+              </View>
             </Cartulina>
           </Presionable>
         </Animated.View>
@@ -243,7 +273,20 @@ export default function Inicio() {
 
 const styles = StyleSheet.create({
   pantalla: { flex: 1, paddingHorizontal: espacio[5] },
-  contenido: { gap: espacio[4], paddingTop: espacio[6], paddingBottom: espacio[4] },
+  // flexGrow: el contenido ocupa al menos toda la pantalla, y lo que sobra se lo lleva la sesión.
+  contenido: { flexGrow: 1, gap: espacio[4], paddingTop: espacio[6], paddingBottom: espacio[4] },
+  // En un celular pequeño (o con letra grande) no sobra nada: ahí se queda en este mínimo y se hace scroll.
+  hoy: { flexGrow: 1, minHeight: 260 },
+  crece: { flexGrow: 1 },
+  hoyCuerpo: { flexGrow: 1, justifyContent: 'space-between', gap: espacio[4] },
+  empezar: {
+    alignSelf: 'flex-end',
+    width: 64,
+    height: 64,
+    borderRadius: radios.pildora,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   fila: { flexDirection: 'row', alignItems: 'center' },
   titulo: { flex: 1 },
   buscar: {
