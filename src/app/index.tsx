@@ -5,11 +5,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { preferencias } from '@/data/ajustes';
 import { abrirDb } from '@/data/db';
 import { contarNotas, sesionDeHoy } from '@/data/fichas';
 import { repasosPorDia } from '@/data/progreso';
 import { racha, type Racha } from '@/domain/progreso';
 import { diaBogota } from '@/domain/tiempo';
+import { programarRecordatorio } from '@/services/recordatorio';
 import { Cartulina } from '@/ui/Cartulina';
 import { useTema } from '@/ui/tema';
 import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
@@ -70,13 +72,21 @@ export default function Inicio() {
       let vigente = true;
       abrirDb()
         .then((db) =>
-          Promise.all([contarNotas(db), sesionDeHoy(db, Date.now()), repasosPorDia(db)]),
+          Promise.all([
+            contarNotas(db),
+            sesionDeHoy(db, Date.now()),
+            repasosPorDia(db),
+            preferencias(db),
+          ]),
         )
-        .then(([n, sesion, repasos]) => {
+        .then(([n, sesion, repasos, p]) => {
+          const r = racha(repasos.keys(), diaBogota(Date.now()));
+          // Al volver de estudiar, el aviso de hoy ya sobra: se programa desde mañana.
+          programarRecordatorio(p.recordatorio, r.hoyEstudiado).catch(() => {});
           if (!vigente) return;
           setTotal(n);
           setDeHoy(sesion.fichas.length);
-          setDias(racha(repasos.keys(), diaBogota(Date.now())));
+          setDias(r);
         })
         .catch(() => {});
       return () => {

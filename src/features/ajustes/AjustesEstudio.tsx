@@ -1,6 +1,7 @@
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import {
   guardarPreferencia,
@@ -12,6 +13,9 @@ import {
   type Tema,
 } from '@/data/ajustes';
 import { abrirDb } from '@/data/db';
+import { aHora, formatoHora, HORA_RECORDATORIO, partesDeHora } from '@/domain/recordatorio';
+import { permitirAvisos, tienePermiso } from '@/services/recordatorio';
+import { Boton } from '@/ui/Boton';
 import { Chip } from '@/ui/Chip';
 import { aplicarMovimiento } from '@/ui/movimiento';
 import { aplicarTema, useTema } from '@/ui/tema';
@@ -32,17 +36,29 @@ const MOVIMIENTOS: [Movimiento, string][] = [
   ['reducido', 'Reducido'],
 ];
 
-// Ajustes › Estudio y Apariencia: cuántas palabras nuevas, cómo empieza Solo fichas, tema y movimiento.
+// Ajustes › Estudio y Apariencia: cuántas palabras nuevas, cómo empieza Solo fichas, recordatorio,
+// tema y movimiento.
 export function AjustesEstudio() {
   const { c } = useTema();
   const [p, setP] = useState<Preferencias | null>(null);
   const [fallo, setFallo] = useState(false);
+  // El permiso se puede quitar desde los ajustes del celular: se revisa al entrar.
+  const [sinPermiso, setSinPermiso] = useState(false);
 
   useEffect(() => {
     let vigente = true;
     abrirDb()
       .then(preferencias)
-      .then((leidas) => vigente && setP(leidas))
+      .then((leidas) => {
+        if (!vigente) return;
+        setP(leidas);
+        if (leidas.recordatorio) {
+          tienePermiso().then(
+            (ok) => vigente && setSinPermiso(!ok),
+            () => {},
+          );
+        }
+      })
       .catch(() => vigente && setFallo(true));
     return () => {
       vigente = false;
@@ -66,6 +82,32 @@ export function AjustesEstudio() {
         () => setFallo(false),
         () => setFallo(true),
       );
+  };
+
+  // Al encenderlo pide permiso para avisar; Inicio deja programados los avisos al volver.
+  const alternarRecordatorio = (encender: boolean) => {
+    cambiar('recordatorio', encender ? HORA_RECORDATORIO : '');
+    setSinPermiso(false);
+    if (encender) {
+      permitirAvisos().then(
+        (ok) => setSinPermiso(!ok),
+        () => setSinPermiso(true),
+      );
+    }
+  };
+
+  // El reloj de Android.
+  const elegirHora = () => {
+    const [horas, minutos] = partesDeHora(p.recordatorio);
+    DateTimePickerAndroid.open({
+      value: new Date(2000, 0, 1, horas, minutos),
+      mode: 'time',
+      onChange: (evento, fecha) => {
+        if (evento.type === 'set' && fecha) {
+          cambiar('recordatorio', aHora(fecha.getHours(), fecha.getMinutes()));
+        }
+      },
+    });
   };
 
   const opciones = <T extends string>(
@@ -139,6 +181,53 @@ export function AjustesEstudio() {
       <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>Solo fichas empieza en</Text>
       {opciones(DIRECCIONES, p.direccion, (v) => cambiar('direccion', v))}
 
+      <View style={styles.fila}>
+        <View style={styles.textos}>
+          <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>Recordatorio diario</Text>
+          <Text style={[texto.nota, { color: c.textoSuave }]}>
+            {p.recordatorio
+              ? 'Si ese día ya estudiaste, no suena.'
+              : 'Un aviso en el celular a la hora que elijas.'}
+          </Text>
+        </View>
+        <Switch
+          accessibilityLabel="Recordatorio diario"
+          value={p.recordatorio !== ''}
+          onValueChange={alternarRecordatorio}
+          trackColor={{ false: c.borde, true: c.acento }}
+        />
+      </View>
+      {p.recordatorio ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Hora del recordatorio: ${formatoHora(p.recordatorio)}`}
+          accessibilityHint="Abre el reloj para cambiarla"
+          onPress={elegirHora}
+          style={({ pressed }) => [
+            styles.hora,
+            { backgroundColor: c.superficie, borderColor: c.borde },
+            pressed && styles.presionado,
+          ]}>
+          <SymbolView
+            name={{ ios: 'bell', android: 'notifications', web: 'notifications' }}
+            tintColor={c.acento}
+            size={22}
+          />
+          <Text style={[texto.cuerpoFuerte, styles.textos, { color: c.texto }]}>
+            Todos los días a las {formatoHora(p.recordatorio)}
+          </Text>
+          <Text style={[texto.boton, { color: c.acento }]}>Cambiar</Text>
+        </Pressable>
+      ) : null}
+      {p.recordatorio && sinPermiso ? (
+        <>
+          <Text style={[texto.nota, { color: c.otraVez }]}>
+            Eco no tiene permiso para mandarte avisos. Actívalo en los ajustes del celular.
+          </Text>
+          <Boton etiqueta="Abrir ajustes del celular" onPress={() => void Linking.openSettings()} />
+        </>
+      ) : null}
+
       <View style={[styles.separador, { backgroundColor: c.separador }]} />
       <Text accessibilityRole="header" style={[texto.encabezado, { color: c.texto }]}>
         Apariencia
@@ -171,6 +260,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  hora: {
+    minHeight: tamanos.toque,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacio[3],
+    paddingHorizontal: espacio[4],
+    paddingVertical: espacio[3],
+    borderRadius: radios.boton,
+    borderWidth: 1,
   },
   separador: { height: StyleSheet.hairlineWidth, marginVertical: espacio[4] },
   presionado: { transform: [{ scale: escalaPresion }] },

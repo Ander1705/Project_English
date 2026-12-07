@@ -41,7 +41,9 @@
           "photosPermission": "Eco usa tus fotos para leer las palabras de tu cuaderno.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

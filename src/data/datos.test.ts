@@ -256,8 +256,10 @@ test('los ajustes de estudio se guardan, y lo que no sirve vuelve al valor de si
     direccion: 'enEs',
     tema: 'sistema',
     movimiento: 'sistema',
+    recordatorio: '',
   });
   await guardarPreferencia(db, 'nuevasPorDia', 1);
+  await guardarPreferencia(db, 'recordatorio', '19:30');
   await guardarPreferencia(db, 'direccion', 'mezclado');
   await guardarPreferencia(db, 'tema', 'oscuro');
   await guardarPreferencia(db, 'movimiento', 'reducido');
@@ -266,6 +268,7 @@ test('los ajustes de estudio se guardan, y lo que no sirve vuelve al valor de si
     direccion: 'mezclado',
     tema: 'oscuro',
     movimiento: 'reducido',
+    recordatorio: '19:30',
   });
   // La sesión de hoy usa el número guardado si no le paso otro.
   expect((await sesionDeHoy(db, ahora)).fichas).toHaveLength(1);
@@ -273,10 +276,15 @@ test('los ajustes de estudio se guardan, y lo que no sirve vuelve al valor de si
     ['nuevas_por_dia', '99'],
     ['nuevas_por_dia', '2.5'],
     ['tema', 'rosado'],
+    ['recordatorio', '25:00'],
   ] as const) {
     await guardarAjuste(db, llave, valor);
   }
-  expect(await preferencias(db)).toMatchObject({ nuevasPorDia: 8, tema: 'sistema' });
+  expect(await preferencias(db)).toMatchObject({
+    nuevasPorDia: 8,
+    tema: 'sistema',
+    recordatorio: '',
+  });
 });
 
 test('dos respuestas al mismo tiempo se guardan las dos, aunque antes falle otra', async () => {

@@ -1,3 +1,4 @@
+import { esHora } from '../domain/recordatorio';
 import { AJUSTES_SESION } from '../domain/session';
 import { guardarAjuste, leerAjuste, type Db } from './database';
 
@@ -13,6 +14,8 @@ export type Preferencias = {
   direccion: DireccionFichas;
   tema: Tema;
   movimiento: Movimiento;
+  // "HH:MM" en hora de Bogotá; "" = apagado.
+  recordatorio: string;
 };
 
 const LLAVES: Record<keyof Preferencias, string> = {
@@ -20,6 +23,7 @@ const LLAVES: Record<keyof Preferencias, string> = {
   direccion: 'fichas_direccion',
   tema: 'tema',
   movimiento: 'movimiento',
+  recordatorio: 'recordatorio',
 };
 
 // Un valor guardado que no es una de las opciones (o no existe) vuelve al de siempre.
@@ -27,11 +31,12 @@ const opcion = <T extends string>(valor: string | null, opciones: readonly T[], 
   opciones.find((o) => o === valor) ?? otra;
 
 export async function preferencias(db: Db): Promise<Preferencias> {
-  const [nuevas, direccion, tema, movimiento] = await Promise.all([
+  const [nuevas, direccion, tema, movimiento, recordatorio] = await Promise.all([
     leerAjuste(db, LLAVES.nuevasPorDia),
     leerAjuste(db, LLAVES.direccion),
     leerAjuste(db, LLAVES.tema),
     leerAjuste(db, LLAVES.movimiento),
+    leerAjuste(db, LLAVES.recordatorio),
   ]);
   const n = Number(nuevas);
   return {
@@ -42,6 +47,7 @@ export async function preferencias(db: Db): Promise<Preferencias> {
     direccion: opcion(direccion, ['enEs', 'esEn', 'mezclado'], 'enEs'),
     tema: opcion(tema, ['sistema', 'claro', 'oscuro'], 'sistema'),
     movimiento: opcion(movimiento, ['sistema', 'reducido'], 'sistema'),
+    recordatorio: recordatorio && esHora(recordatorio) ? recordatorio : '',
   };
 }
 
