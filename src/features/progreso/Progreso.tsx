@@ -29,8 +29,9 @@ import {
 import { diaBogota, fechaLarga } from '@/domain/tiempo';
 import { Boton } from '@/ui/Boton';
 import { Encabezado } from '@/ui/Encabezado';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
+import { espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
 
 const SEMANAS = 16;
 // El mismo azul, de claro a oscuro: más repasos, más tinta (en oscuro, más brillo).
@@ -323,12 +324,12 @@ export function Progreso() {
             </Text>
           ) : (
             dificiles.map((d) => (
-              <Pressable
+              <Presionable
                 key={d.id}
                 accessibilityRole="button"
                 accessibilityLabel={`${d.en}, ${d.es}. Fallada ${veces(d.fallos, 'vez', 'veces')}.`}
                 onPress={() => router.push({ pathname: '/nota', params: { id: d.id } })}
-                style={({ pressed }) => [styles.dificil, pressed && styles.presionado]}>
+                style={[styles.dificil]}>
                 <View style={styles.flex}>
                   <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>{d.en}</Text>
                   <Text style={[texto.nota, { color: c.textoSuave }]}>{d.es}</Text>
@@ -336,7 +337,7 @@ export function Progreso() {
                 <Text style={[texto.etiqueta, { color: c.textoSuave }]}>
                   {veces(d.fallos, 'vez', 'veces')}
                 </Text>
-              </Pressable>
+              </Presionable>
             ))
           ),
         )}
@@ -377,5 +378,4 @@ const styles = StyleSheet.create({
     gap: espacio[3],
     minHeight: tamanos.toque,
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { Calificacion } from '@/domain/srs';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { espacio, radios, tamanos, texto } from '@/ui/tokens';
 
 const OPCIONES: { calificacion: Calificacion; texto: string }[] = [
   { calificacion: 'otraVez', texto: 'Otra vez' },
@@ -28,7 +29,7 @@ export function Calificar({ sugerida, onElegir, deshabilitado }: Props) {
         const color = c[o.calificacion];
         const rellena = sugerida === o.calificacion;
         return (
-          <Pressable
+          <Presionable
             key={o.calificacion}
             accessibilityRole="button"
             accessibilityLabel={rellena ? `${o.texto}, la sugerida` : o.texto}
@@ -38,10 +39,9 @@ export function Calificar({ sugerida, onElegir, deshabilitado }: Props) {
               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               onElegir(o.calificacion);
             }}
-            style={({ pressed }) => [
+            style={[
               styles.boton,
               { borderColor: color, backgroundColor: rellena ? color : c.superficie },
-              pressed && styles.presionado,
             ]}>
             <Text
               numberOfLines={1}
@@ -49,7 +49,7 @@ export function Calificar({ sugerida, onElegir, deshabilitado }: Props) {
               style={[texto.etiqueta, { color: rellena ? c.sobreCalificacion : color }]}>
               {o.texto}
             </Text>
-          </Pressable>
+          </Presionable>
         );
       })}
     </View>
@@ -67,5 +67,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: espacio[1],
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

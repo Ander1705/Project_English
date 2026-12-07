@@ -18,8 +18,9 @@ import { buscarEn, prepararBusqueda, resaltar, type Preparada } from '@/domain/b
 import { callar, hablar } from '@/services/voz';
 import { BotonEscuchar } from '@/ui/BotonEscuchar';
 import { Encabezado } from '@/ui/Encabezado';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { espacio, radios, tamanos, texto } from '@/ui/tokens';
 
 import { DiccionarioIA } from './DiccionarioIA';
 
@@ -165,18 +166,14 @@ export function Buscar() {
                 ? `"${limpio}" sola todavía no está en tus palabras.`
                 : `"${limpio}" todavía no está en tus palabras ni en tus frases.`}
             </Text>
-            <Pressable
+            <Presionable
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/nota', params: { en: limpio } })}
-              style={({ pressed }) => [
-                styles.boton,
-                { backgroundColor: c.acento },
-                pressed && styles.presionado,
-              ]}>
+              style={[styles.boton, { backgroundColor: c.acento }]}>
               <Text style={[texto.boton, { color: c.sobreAcento }]}>
                 {`Agregar "${limpio}" al cuaderno`}
               </Text>
-            </Pressable>
+            </Presionable>
           </View>
         ) : null}
       </>
@@ -242,5 +239,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

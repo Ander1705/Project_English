@@ -1,7 +1,7 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,8 +16,9 @@ import { porcentaje, racha, type Racha } from '@/domain/progreso';
 import { diaBogota } from '@/domain/tiempo';
 import { programarRecordatorio } from '@/services/recordatorio';
 import { Cartulina } from '@/ui/Cartulina';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
+import { espacio, radios, resortes, tamanos, texto, tiempos } from '@/ui/tokens';
 
 // Entradas escalonadas: primero la sesión, luego los accesos.
 const entrada = (orden: number) =>
@@ -125,7 +126,7 @@ export default function Inicio() {
               {total === null ? ' ' : `${total} palabras en tu mazo`}
             </Text>
           </View>
-          <Pressable
+          <Presionable
             accessibilityRole="button"
             accessibilityLabel={
               dias?.actual
@@ -133,11 +134,7 @@ export default function Inicio() {
                 : 'Ver tu progreso'
             }
             onPress={() => router.push('/progreso')}
-            style={({ pressed }) => [
-              styles.racha,
-              { backgroundColor: c.superficie, borderColor: c.borde },
-              pressed && styles.presionado,
-            ]}>
+            style={[styles.racha, { backgroundColor: c.superficie, borderColor: c.borde }]}>
             <SymbolView
               name={{ ios: 'flame.fill', android: 'local_fire_department', web: 'whatshot' }}
               // Gris si hoy todavía no estudio: la racha está en juego.
@@ -147,62 +144,53 @@ export default function Inicio() {
             <Text style={[texto.etiqueta, { color: c.texto }]}>
               {dias?.actual ? `${dias.actual} ${dias.actual === 1 ? 'día' : 'días'}` : 'Progreso'}
             </Text>
-          </Pressable>
-          <Pressable
+          </Presionable>
+          <Presionable
             accessibilityRole="button"
             accessibilityLabel="Ajustes"
             onPress={() => router.push('/ajustes')}
-            style={({ pressed }) => [styles.botonIcono, pressed && styles.presionado]}>
+            style={[styles.botonIcono]}>
             <SymbolView
               name={{ ios: 'gearshape', android: 'settings', web: 'settings' }}
               tintColor={c.textoSuave}
               size={26}
             />
-          </Pressable>
+          </Presionable>
         </View>
 
-        <Pressable
+        <Presionable
           accessibilityRole="search"
           accessibilityLabel="Buscar una palabra o frase"
           onPress={() => router.push('/buscar')}
-          style={({ pressed }) => [
-            styles.buscar,
-            { backgroundColor: c.superficie, borderColor: c.borde },
-            pressed && styles.presionado,
-          ]}>
+          style={[styles.buscar, { backgroundColor: c.superficie, borderColor: c.borde }]}>
           <SymbolView
             name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
             tintColor={c.textoSuave}
             size={22}
           />
           <Text style={[texto.cuerpo, { color: c.textoSuave }]}>Buscar una palabra o frase</Text>
-        </Pressable>
+        </Presionable>
 
         <Animated.View entering={entrada(0)}>
-          <Pressable
+          <Presionable
             accessibilityRole="button"
             accessibilityLabel={`Empezar sesión de hoy. ${resumenHoy}`}
-            onPress={() => router.push('/sesion')}
-            style={({ pressed }) => pressed && styles.presionado}>
+            onPress={() => router.push('/sesion')}>
             <Cartulina
               cabecera={<Text style={[texto.etiqueta, { color: c.textoSuave }]}>Hoy</Text>}>
               <Text style={[texto.fraseFicha, { color: c.texto }]}>Empezar sesión de hoy</Text>
               <Text style={[texto.cuerpoFicha, { color: c.textoSuave }]}>{resumenHoy}</Text>
             </Cartulina>
-          </Pressable>
+          </Presionable>
         </Animated.View>
 
         {propuesta ? (
           <Animated.View entering={entrada(1)}>
-            <Pressable
+            <Presionable
               accessibilityRole="button"
               accessibilityLabel={`¿Pasamos a ${propuesta.a}? Ya dominas buena parte de ${propuesta.de}. Hacer la prueba`}
               onPress={() => router.push('/prueba')}
-              style={({ pressed }) => [
-                styles.propuesta,
-                { backgroundColor: c.acentoSuave, borderColor: c.acento },
-                pressed && styles.presionado,
-              ]}>
+              style={[styles.propuesta, { backgroundColor: c.acentoSuave, borderColor: c.acento }]}>
               <SymbolView
                 name={{ ios: 'trophy', android: 'emoji_events', web: 'emoji_events' }}
                 tintColor={c.acento}
@@ -216,47 +204,39 @@ export default function Inicio() {
                   {`Ya dominas buena parte de ${propuesta.de}. Haz la prueba.`}
                 </Text>
               </View>
-            </Pressable>
+            </Presionable>
           </Animated.View>
         ) : null}
 
         <View style={styles.accesos}>
           {ACCESOS.map((a, i) => (
             <Animated.View key={a.titulo} entering={entrada(i + 1)} style={styles.acceso}>
-              <Pressable
+              <Presionable
                 accessibilityRole="button"
                 accessibilityLabel={`${a.titulo}. ${a.detalle}`}
                 onPress={() => router.push(a.ruta)}
-                style={({ pressed }) => [
-                  styles.tarjeta,
-                  { backgroundColor: c.superficie, borderColor: c.borde },
-                  pressed && styles.presionado,
-                ]}>
+                style={[styles.tarjeta, { backgroundColor: c.superficie, borderColor: c.borde }]}>
                 <SymbolView name={a.icono} tintColor={c.acento} size={26} />
                 <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>{a.titulo}</Text>
                 <Text style={[texto.nota, { color: c.textoSuave }]}>{a.detalle}</Text>
-              </Pressable>
+              </Presionable>
             </Animated.View>
           ))}
         </View>
       </ScrollView>
 
-      <Pressable
+      <Presionable
         accessibilityRole="button"
         accessibilityLabel="Agregar palabra"
         onPress={() => router.push('/nota')}
-        style={({ pressed }) => [
-          styles.agregar,
-          { backgroundColor: c.acento },
-          pressed && styles.presionado,
-        ]}>
+        style={[styles.agregar, { backgroundColor: c.acento }]}>
         <SymbolView
           name={{ ios: 'plus', android: 'add', web: 'add' }}
           tintColor={c.sobreAcento}
           size={22}
         />
         <Text style={[texto.boton, { color: c.sobreAcento }]}>Agregar palabra</Text>
-      </Pressable>
+      </Presionable>
     </SafeAreaView>
   );
 }
@@ -319,5 +299,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

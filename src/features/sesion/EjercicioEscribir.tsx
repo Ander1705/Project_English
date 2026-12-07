@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ErrorIA, MENSAJES, pedirIA } from '@/ai';
 import { corregir, type Correccion } from '@/ai/prompts/corregir';
@@ -18,8 +18,9 @@ import type { Calificacion } from '@/domain/srs';
 import { hablar } from '@/services/voz';
 import { BotonEscuchar } from '@/ui/BotonEscuchar';
 import { Cartulina } from '@/ui/Cartulina';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { espacio, radios, tamanos, texto } from '@/ui/tokens';
 
 import { Calificar } from './Calificar';
 
@@ -239,20 +240,16 @@ export function EjercicioEscribir({
           <Calificar sugerida={sugerida} onElegir={onCalificar} deshabilitado={ocupado} />
         </>
       ) : (
-        <Pressable
+        <Presionable
           accessibilityRole="button"
           accessibilityState={{ disabled: !listo }}
           disabled={!listo}
           onPress={comprobar}
-          style={({ pressed }) => [
-            styles.boton,
-            { width: ancho, backgroundColor: listo ? c.acento : c.pista },
-            pressed && styles.presionado,
-          ]}>
+          style={[styles.boton, { width: ancho, backgroundColor: listo ? c.acento : c.pista }]}>
           <Text style={[texto.boton, { color: listo ? c.sobreAcento : c.textoSuave }]}>
             {revisando ? 'La IA está revisando…' : 'Comprobar'}
           </Text>
-        </Pressable>
+        </Presionable>
       )}
     </View>
   );
@@ -275,5 +272,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { preferencias } from '@/data/ajustes';
@@ -20,8 +20,9 @@ import { CardStack, type Lado } from '@/ui/CardStack';
 import { BotonEscuchar } from '@/ui/BotonEscuchar';
 import { Chip } from '@/ui/Chip';
 import { Encabezado } from '@/ui/Encabezado';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { espacio, radios, tamanos, texto } from '@/ui/tokens';
 
 import { fichasDeNotas, porDominio, type Direccion, type FichaSolo } from './fichasDeNotas';
 
@@ -143,19 +144,15 @@ export function SoloFichas() {
         <Text style={[texto.cuerpo, styles.centrado, { color: c.texto }]}>
           No pudimos abrir tus palabras.
         </Text>
-        <Pressable
+        <Presionable
           accessibilityRole="button"
           onPress={() => {
             setFalloAbrir(false);
             setReintentos((n) => n + 1);
           }}
-          style={({ pressed }) => [
-            styles.boton,
-            { backgroundColor: c.acento },
-            pressed && styles.presionado,
-          ]}>
+          style={[styles.boton, { backgroundColor: c.acento }]}>
           <Text style={[texto.boton, { color: c.sobreAcento }]}>Reintentar</Text>
-        </Pressable>
+        </Presionable>
       </View>
     );
   } else if (!lista || altoZona === null) {
@@ -193,16 +190,12 @@ export function SoloFichas() {
             <Text style={[texto.cuerpo, styles.centrado, { color: c.texto }]}>
               {`Terminaste estas ${lista.fichas.length} fichas.`}
             </Text>
-            <Pressable
+            <Presionable
               accessibilityRole="button"
               onPress={empezarOtraVez}
-              style={({ pressed }) => [
-                styles.boton,
-                { backgroundColor: c.acento },
-                pressed && styles.presionado,
-              ]}>
+              style={[styles.boton, { backgroundColor: c.acento }]}>
               <Text style={[texto.boton, { color: c.sobreAcento }]}>Empezar otra vez</Text>
-            </Pressable>
+            </Presionable>
           </View>
         }
       />
@@ -287,5 +280,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

@@ -1,14 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,8 +13,9 @@ import { conseguirFoto, type Foto } from '@/services/foto';
 import { Chip } from '@/ui/Chip';
 import { Boton } from '@/ui/Boton';
 import { Encabezado } from '@/ui/Encabezado';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, resortes, texto, tiempos } from '@/ui/tokens';
+import { espacio, radios, resortes, texto, tiempos } from '@/ui/tokens';
 
 type Opcion = Lectura & { repetida: boolean };
 
@@ -291,11 +284,11 @@ export function FotoCuaderno() {
                     </View>
                   </>
                 ) : (
-                  <Pressable
+                  <Presionable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: p.marcada }}
                     onPress={() => alternar(i)}
-                    style={({ pressed }) => [styles.toque, pressed && styles.presionado]}>
+                    style={[styles.toque]}>
                     <View style={styles.fila}>
                       <Text style={[texto.cuerpoFuerte, styles.flex, { color: c.texto }]}>
                         {en}
@@ -319,7 +312,7 @@ export function FotoCuaderno() {
                         Ya está en tu cuaderno.
                       </Text>
                     ) : null}
-                  </Pressable>
+                  </Presionable>
                 )}
               </Animated.View>
             );
@@ -374,5 +367,4 @@ const styles = StyleSheet.create({
   tarjeta: { borderRadius: radios.tarjeta, borderWidth: 1, padding: espacio[4], gap: espacio[2] },
   toque: { gap: espacio[1] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio[2] },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

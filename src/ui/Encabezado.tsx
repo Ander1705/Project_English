@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Presionable } from './Presionable';
 import { useTema } from './tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from './tokens';
+import { espacio, radios, tamanos, texto } from './tokens';
 
 type Props = { titulo: string; derecha?: ReactNode };
 
@@ -14,17 +15,17 @@ export function Encabezado({ titulo, derecha }: Props) {
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <View style={styles.fila}>
-      <Pressable
+      <Presionable
         accessibilityRole="button"
         accessibilityLabel="Volver"
         onPress={volver}
-        style={({ pressed }) => [styles.boton, pressed && styles.presionado]}>
+        style={[styles.boton]}>
         <SymbolView
           name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
           tintColor={c.texto}
           size={24}
         />
-      </Pressable>
+      </Presionable>
       <Text
         accessibilityRole="header"
         style={[texto.encabezado, styles.titulo, { color: c.texto }]}>
@@ -45,5 +46,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

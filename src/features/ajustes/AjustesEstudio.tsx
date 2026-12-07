@@ -1,7 +1,7 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
 
 import {
   guardarPreferencia,
@@ -17,9 +17,10 @@ import { aHora, formatoHora, HORA_RECORDATORIO, partesDeHora } from '@/domain/re
 import { permitirAvisos, tienePermiso } from '@/services/recordatorio';
 import { Boton } from '@/ui/Boton';
 import { Chip } from '@/ui/Chip';
+import { Presionable } from '@/ui/Presionable';
 import { aplicarMovimiento } from '@/ui/movimiento';
 import { aplicarTema, useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { espacio, radios, tamanos, texto } from '@/ui/tokens';
 
 const DIRECCIONES: [DireccionFichas, string][] = [
   ['enEs', 'Inglés → Español'],
@@ -130,16 +131,15 @@ export function AjustesEstudio() {
   const paso = (cuanto: 1 | -1) => {
     const limite = cuanto < 0 ? p.nuevasPorDia <= 0 : p.nuevasPorDia >= NUEVAS_MAXIMO;
     return (
-      <Pressable
+      <Presionable
         accessibilityRole="button"
         accessibilityLabel={cuanto < 0 ? 'Una palabra nueva menos' : 'Una palabra nueva más'}
         accessibilityState={{ disabled: limite }}
         disabled={limite}
         onPress={() => cambiar('nuevasPorDia', p.nuevasPorDia + cuanto)}
-        style={({ pressed }) => [
+        style={[
           styles.paso,
           { backgroundColor: c.superficie, borderColor: c.borde, opacity: limite ? 0.4 : 1 },
-          pressed && styles.presionado,
         ]}>
         <SymbolView
           name={
@@ -150,7 +150,7 @@ export function AjustesEstudio() {
           tintColor={c.acento}
           size={22}
         />
-      </Pressable>
+      </Presionable>
     );
   };
 
@@ -198,16 +198,12 @@ export function AjustesEstudio() {
         />
       </View>
       {p.recordatorio ? (
-        <Pressable
+        <Presionable
           accessibilityRole="button"
           accessibilityLabel={`Hora del recordatorio: ${formatoHora(p.recordatorio)}`}
           accessibilityHint="Abre el reloj para cambiarla"
           onPress={elegirHora}
-          style={({ pressed }) => [
-            styles.hora,
-            { backgroundColor: c.superficie, borderColor: c.borde },
-            pressed && styles.presionado,
-          ]}>
+          style={[styles.hora, { backgroundColor: c.superficie, borderColor: c.borde }]}>
           <SymbolView
             name={{ ios: 'bell', android: 'notifications', web: 'notifications' }}
             tintColor={c.acento}
@@ -217,7 +213,7 @@ export function AjustesEstudio() {
             Todos los días a las {formatoHora(p.recordatorio)}
           </Text>
           <Text style={[texto.boton, { color: c.acento }]}>Cambiar</Text>
-        </Pressable>
+        </Presionable>
       ) : null}
       {p.recordatorio && sinPermiso ? (
         <>
@@ -272,5 +268,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   separador: { height: StyleSheet.hairlineWidth, marginVertical: espacio[4] },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

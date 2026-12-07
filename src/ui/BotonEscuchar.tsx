@@ -1,8 +1,9 @@
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Presionable } from './Presionable';
 import { useTema } from './tema';
-import { escalaPresion, radios, tamanos } from './tokens';
+import { radios, tamanos } from './tokens';
 
 type Props = {
   onPress: () => void;
@@ -21,22 +22,21 @@ export function BotonEscuchar({
 }: Props) {
   const { c } = useTema();
   return (
-    <Pressable
+    <Presionable
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       accessibilityHint={pista}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.boton,
         conBorde && [styles.borde, { backgroundColor: c.superficie, borderColor: c.borde }],
-        pressed && styles.presionado,
       ]}>
       <SymbolView
         name={{ ios: 'speaker.wave.2', android: 'volume_up', web: 'volume_up' }}
         tintColor={c.acento}
         size={24}
       />
-    </Pressable>
+    </Presionable>
   );
 }
 
@@ -49,5 +49,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   borde: { borderWidth: 1 },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

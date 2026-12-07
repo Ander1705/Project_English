@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { Presionable } from './Presionable';
 import { useTema } from './tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from './tokens';
+import { espacio, radios, tamanos, texto } from './tokens';
 
 type Props = {
   etiqueta: string;
@@ -18,19 +19,18 @@ export function Boton({ etiqueta, onPress, principal, grande, desactivado }: Pro
   const { c } = useTema();
   const fondo = desactivado ? c.pista : principal ? c.acento : c.superficie;
   return (
-    <Pressable
+    <Presionable
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(desactivado) }}
       disabled={desactivado}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.boton,
         {
           minHeight: grande ? tamanos.botonGrande : tamanos.toque,
           backgroundColor: fondo,
           borderColor: principal || desactivado ? fondo : c.borde,
         },
-        pressed && styles.presionado,
       ]}>
       <Text
         style={[
@@ -39,7 +39,7 @@ export function Boton({ etiqueta, onPress, principal, grande, desactivado }: Pro
         ]}>
         {etiqueta}
       </Text>
-    </Pressable>
+    </Presionable>
   );
 }
 
@@ -51,5 +51,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

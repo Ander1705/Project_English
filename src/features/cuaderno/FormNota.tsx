@@ -13,6 +13,7 @@ import {
   type TextInputInstance,
   type TextInputProps,
 } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorIA, MENSAJES, pedirIA } from '@/ai';
@@ -38,8 +39,9 @@ import { crearIndice, sugerirTemas, type IndiceTemas } from '@/domain/temas';
 import { diasHasta } from '@/domain/tiempo';
 import { Chip } from '@/ui/Chip';
 import { Encabezado } from '@/ui/Encabezado';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { espacio, radios, tamanos, texto, tiempos } from '@/ui/tokens';
 
 function cuandoToca(proxima: number | null): string {
   if (proxima === null) return 'Todavía no la has estudiado.';
@@ -406,7 +408,10 @@ export function FormNota() {
             </Text>
           </Pressable>
           {verMas ? (
-            <>
+            <Animated.View
+              entering={FadeIn.duration(tiempos.normal)}
+              exiting={FadeOut.duration(tiempos.rapido)}
+              style={styles.grupo}>
               <Campo
                 etiqueta="Ejemplo (la frase de clase)"
                 value={ejemplo}
@@ -432,80 +437,82 @@ export function FormNota() {
                 autoCapitalize="sentences"
                 multiline
               />
-            </>
+            </Animated.View>
           ) : null}
 
-          {aviso ? (
-            <Text
-              accessibilityLiveRegion="polite"
-              style={[texto.nota, { color: aviso.error ? c.otraVez : c.facil }]}>
-              {aviso.texto}
-            </Text>
-          ) : null}
+          {/* Lo de abajo baja o sube suave cuando se abren o cierran los detalles. */}
+          <Animated.View layout={LinearTransition.duration(tiempos.normal)} style={styles.grupo}>
+            {aviso ? (
+              // Cada aviso nuevo ("Guardaste…") entra con un fundido.
+              <Animated.Text
+                key={aviso.texto}
+                entering={FadeIn.duration(tiempos.normal)}
+                accessibilityLiveRegion="polite"
+                style={[texto.nota, { color: aviso.error ? c.otraVez : c.facil }]}>
+                {aviso.texto}
+              </Animated.Text>
+            ) : null}
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !(listo || falta), busy: traduciendo }}
-            disabled={!(listo || falta)}
-            onPress={() => (falta ? traducir() : void guardar())}
-            style={({ pressed }) => [
-              styles.boton,
-              { backgroundColor: listo || falta ? c.acento : c.pista },
-              pressed && styles.presionado,
-            ]}>
-            <Text style={[texto.boton, { color: listo || falta ? c.sobreAcento : c.textoSuave }]}>
-              {traduciendo
-                ? 'Traduciendo…'
-                : falta === 'es'
-                  ? 'Traducir al español'
-                  : falta === 'en'
-                    ? 'Traducir al inglés'
-                    : id
-                      ? 'Guardar cambios'
-                      : 'Guardar'}
-            </Text>
-          </Pressable>
-
-          {detalle ? (
-            <View style={[styles.datos, { backgroundColor: c.superficie, borderColor: c.borde }]}>
-              <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>
-                {`Etapa ${detalle.stage} de ${ETAPA_MAXIMA}: ${NOMBRES_ETAPA[detalle.stage - 1]}`}
+            <Presionable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !(listo || falta), busy: traduciendo }}
+              disabled={!(listo || falta)}
+              onPress={() => (falta ? traducir() : void guardar())}
+              style={[styles.boton, { backgroundColor: listo || falta ? c.acento : c.pista }]}>
+              <Text style={[texto.boton, { color: listo || falta ? c.sobreAcento : c.textoSuave }]}>
+                {traduciendo
+                  ? 'Traduciendo…'
+                  : falta === 'es'
+                    ? 'Traducir al español'
+                    : falta === 'en'
+                      ? 'Traducir al inglés'
+                      : id
+                        ? 'Guardar cambios'
+                        : 'Guardar'}
               </Text>
-              <Text style={[texto.nota, { color: c.textoSuave }]}>
-                {cuandoToca(detalle.proxima)}
-              </Text>
-              <Text style={[texto.nota, { color: c.textoSuave }]}>
-                {`${detalle.aciertos} ${detalle.aciertos === 1 ? 'acierto' : 'aciertos'} y ${
-                  detalle.fallos
-                } ${detalle.fallos === 1 ? 'fallo' : 'fallos'}.`}
-              </Text>
-            </View>
-          ) : null}
+            </Presionable>
 
-          {errores.length > 0 ? (
-            <View style={[styles.datos, { backgroundColor: c.superficie, borderColor: c.borde }]}>
-              <Text accessibilityRole="header" style={[texto.cuerpoFuerte, { color: c.texto }]}>
-                Oraciones que te corrigió la IA
-              </Text>
-              {errores.map((e) => (
-                <View key={e.id} style={styles.error}>
-                  <Text
-                    accessibilityLabel={`Escribiste: ${e.written}`}
-                    style={[texto.nota, styles.tachado, { color: c.textoSuave }]}>
-                    {e.written}
-                  </Text>
-                  <Text style={[texto.cuerpoFuerte, { color: c.facil }]}>{e.corrected}</Text>
-                  <Text style={[texto.nota, { color: c.texto }]}>{e.explanation}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
+            {detalle ? (
+              <View style={[styles.datos, { backgroundColor: c.superficie, borderColor: c.borde }]}>
+                <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>
+                  {`Etapa ${detalle.stage} de ${ETAPA_MAXIMA}: ${NOMBRES_ETAPA[detalle.stage - 1]}`}
+                </Text>
+                <Text style={[texto.nota, { color: c.textoSuave }]}>
+                  {cuandoToca(detalle.proxima)}
+                </Text>
+                <Text style={[texto.nota, { color: c.textoSuave }]}>
+                  {`${detalle.aciertos} ${detalle.aciertos === 1 ? 'acierto' : 'aciertos'} y ${
+                    detalle.fallos
+                  } ${detalle.fallos === 1 ? 'fallo' : 'fallos'}.`}
+                </Text>
+              </View>
+            ) : null}
 
-          {id ? (
-            <Pressable accessibilityRole="button" onPress={borrar} style={styles.enlace}>
-              <Text style={[texto.etiqueta, { color: c.otraVez }]}>Borrar esta palabra</Text>
-            </Pressable>
-          ) : null}
+            {errores.length > 0 ? (
+              <View style={[styles.datos, { backgroundColor: c.superficie, borderColor: c.borde }]}>
+                <Text accessibilityRole="header" style={[texto.cuerpoFuerte, { color: c.texto }]}>
+                  Oraciones que te corrigió la IA
+                </Text>
+                {errores.map((e) => (
+                  <View key={e.id} style={styles.error}>
+                    <Text
+                      accessibilityLabel={`Escribiste: ${e.written}`}
+                      style={[texto.nota, styles.tachado, { color: c.textoSuave }]}>
+                      {e.written}
+                    </Text>
+                    <Text style={[texto.cuerpoFuerte, { color: c.facil }]}>{e.corrected}</Text>
+                    <Text style={[texto.nota, { color: c.texto }]}>{e.explanation}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {id ? (
+              <Pressable accessibilityRole="button" onPress={borrar} style={styles.enlace}>
+                <Text style={[texto.etiqueta, { color: c.otraVez }]}>Borrar esta palabra</Text>
+              </Pressable>
+            ) : null}
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -517,6 +524,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   contenido: { gap: espacio[4], paddingTop: espacio[4], paddingBottom: espacio[10] },
   campo: { gap: espacio[2] },
+  grupo: { gap: espacio[4] },
   entrada: {
     minHeight: tamanos.botonGrande,
     borderRadius: radios.boton,
@@ -535,5 +543,4 @@ const styles = StyleSheet.create({
   datos: { borderRadius: radios.tarjeta, borderWidth: 1, padding: espacio[4], gap: espacio[1] },
   error: { gap: espacio[1], paddingTop: espacio[2] },
   tachado: { textDecorationLine: 'line-through' },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

@@ -19,8 +19,9 @@ import { listarCuaderno, type FilaCuaderno } from '@/data/notas';
 import { ETAPA_MAXIMA, NOMBRES_ETAPA } from '@/domain/ladder';
 import { Chip } from '@/ui/Chip';
 import { Encabezado } from '@/ui/Encabezado';
+import { Presionable } from '@/ui/Presionable';
 import { useTema } from '@/ui/tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from '@/ui/tokens';
+import { espacio, radios, tamanos, texto } from '@/ui/tokens';
 
 type Vista = 'todas' | 'mias' | 'palabras' | 'frases';
 const VISTAS: Record<Vista, { texto: string; filtro: FiltroNotas }> = {
@@ -65,16 +66,12 @@ export function Cuaderno() {
     vacio = (
       <View style={styles.aviso}>
         <Text style={[texto.cuerpo, { color: c.texto }]}>No pudimos abrir tu cuaderno.</Text>
-        <Pressable
+        <Presionable
           accessibilityRole="button"
           onPress={() => setReintentos((n) => n + 1)}
-          style={({ pressed }) => [
-            styles.boton,
-            { backgroundColor: c.acento },
-            pressed && styles.presionado,
-          ]}>
+          style={[styles.boton, { backgroundColor: c.acento }]}>
           <Text style={[texto.boton, { color: c.sobreAcento }]}>Reintentar</Text>
-        </Pressable>
+        </Presionable>
       </View>
     );
   } else if (!filas) {
@@ -90,18 +87,14 @@ export function Cuaderno() {
               ? 'Todavía no has agregado palabras. Agrega la primera que viste en clase.'
               : 'No hay palabras aquí todavía.'}
         </Text>
-        <Pressable
+        <Presionable
           accessibilityRole="button"
           onPress={() => agregar(buscado || undefined)}
-          style={({ pressed }) => [
-            styles.boton,
-            { backgroundColor: c.acento },
-            pressed && styles.presionado,
-          ]}>
+          style={[styles.boton, { backgroundColor: c.acento }]}>
           <Text style={[texto.boton, { color: c.sobreAcento }]}>
             {buscado ? `Agregar "${buscado}"` : 'Agregar palabra'}
           </Text>
-        </Pressable>
+        </Presionable>
       </View>
     );
   }
@@ -150,36 +143,31 @@ export function Cuaderno() {
         titulo="Mi cuaderno"
         derecha={
           <View style={styles.acciones}>
-            <Pressable
+            <Presionable
               accessibilityRole="button"
               accessibilityLabel="Agregar palabras con una foto del cuaderno"
               onPress={() => router.push('/foto')}
-              style={({ pressed }) => [
+              style={[
                 styles.botonIcono,
                 { backgroundColor: c.superficie, borderColor: c.borde, borderWidth: 1 },
-                pressed && styles.presionado,
               ]}>
               <SymbolView
                 name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }}
                 tintColor={c.acento}
                 size={22}
               />
-            </Pressable>
-            <Pressable
+            </Presionable>
+            <Presionable
               accessibilityRole="button"
               accessibilityLabel="Agregar palabra"
               onPress={() => agregar()}
-              style={({ pressed }) => [
-                styles.botonIcono,
-                { backgroundColor: c.acento },
-                pressed && styles.presionado,
-              ]}>
+              style={[styles.botonIcono, { backgroundColor: c.acento }]}>
               <SymbolView
                 name={{ ios: 'plus', android: 'add', web: 'add' }}
                 tintColor={c.sobreAcento}
                 size={24}
               />
-            </Pressable>
+            </Presionable>
           </View>
         }
       />
@@ -269,5 +257,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });

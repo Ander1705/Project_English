@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { Presionable } from './Presionable';
 import { useTema } from './tema';
-import { escalaPresion, espacio, radios, tamanos, texto } from './tokens';
+import { espacio, radios, tamanos, texto } from './tokens';
 
 type Props = {
   etiqueta: string;
@@ -16,22 +17,21 @@ type Props = {
 export function Chip({ etiqueta, activo, onPress, rol = 'button' }: Props) {
   const { c } = useTema();
   return (
-    <Pressable
+    <Presionable
       accessibilityRole={rol}
       accessibilityState={rol === 'button' ? { selected: activo } : { checked: activo }}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.chip,
         {
           backgroundColor: activo ? c.acentoSuave : c.superficie,
           borderColor: activo ? c.acento : c.borde,
         },
-        pressed && styles.presionado,
       ]}>
       <Text style={[texto.etiqueta, { color: activo ? c.acento : c.textoSuave }]}>
         {rol === 'checkbox' && activo ? `✓ ${etiqueta}` : etiqueta}
       </Text>
-    </Pressable>
+    </Presionable>
   );
 }
 
@@ -43,5 +43,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: espacio[4],
     justifyContent: 'center',
   },
-  presionado: { transform: [{ scale: escalaPresion }] },
 });
