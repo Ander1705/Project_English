@@ -3,7 +3,8 @@ import { formasDeNota, palabras, RELLENO } from '../texto';
 // Sugerir el tema de una palabra o frase nueva sin IA: se busca entre las que ya tienen tema
 // ("carro" está en Transporte, así que "Lavo el carro" también va a Transporte) y unas reglas
 // sencillas reconocen la gramática de A1.
-// shortcut: no entiende el sentido de la frase (eso lo hará la IA en la Fase 3); solo busca palabras conocidas.
+// shortcut: no entiende el sentido de la frase, solo busca palabras conocidas; si el tema propuesto
+// se corrige seguido, pedírselo a la IA en la misma llamada de "Traducir" (explicar).
 
 export type IndiceTemas = {
   // Palabra (o frase completa, ya normalizada) → los temas donde aparece.

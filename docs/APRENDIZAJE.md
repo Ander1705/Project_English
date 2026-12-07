@@ -267,3 +267,79 @@ Un **token** es más o menos media palabra. Cada llamada anota sus tokens y su c
 - **Error 429:** "demasiadas peticiones": llegaste al límite del plan gratuito por un rato.
 - **Tiempo de espera:** cuánto se espera una respuesta antes de rendirse y probar otra cosa.
 - **Base64:** una forma de escribir una imagen como texto para mandarla dentro de un JSON.
+
+## Fase 4 — Progreso, recordatorio, respaldo y pulido
+
+### La racha sale de los repasos
+
+No hizo falta una tabla nueva para la racha. Cada vez que calificas una ficha queda una fila en `review_logs` con la hora. Para saber qué días estudiaste, se agrupan esas filas por día (en hora de Bogotá):
+
+```
+review_logs  ──►  agrupar por día  ──►  { 2026-12-05: 23 repasos, 2026-12-06: 31 … }
+                                              │
+                         ┌────────────────────┼─────────────────────┐
+                         ▼                    ▼                     ▼
+                       racha          mapa de calor          ¿ya estudié hoy?
+```
+
+Una sola fuente de verdad: si algún día cambia cómo se cuenta, cambia en un solo lugar.
+
+### Ajustes que no se rompen
+
+Cada ajuste se guarda como texto en la tabla `settings`. Al leerlo se revisa: si lo guardado no es una opción válida (por ejemplo, un respaldo viejo o un error), se usa el valor de siempre. Así un dato raro nunca deja la app en un estado extraño.
+
+### El recordatorio: 30 avisos sueltos
+
+Un aviso "todos los días a las 7" no se puede saltar el día en que ya estudiaste. Por eso la app programa 30 avisos sueltos, uno por día, y cada vez que vuelves a Inicio los rehace:
+
+```
+¿Ya estudiaste hoy?  ── sí ──►  el primero es mañana
+        │
+        no ──►  ¿ya pasó la hora? ── sí ──► mañana
+                         │
+                         no ──► hoy
+```
+
+Son **notificaciones locales**: las programa el propio celular, sin internet ni servidor.
+
+### El respaldo: todo o nada
+
+Cargar un respaldo borra lo que hay y pone lo del archivo. Si algo falla a mitad de camino, quedarías con la mitad de tus palabras. Por eso todo va dentro de una **transacción**:
+
+```
+empezar ──► borrar todo ──► copiar tabla por tabla ──► ¿todo bien?
+                                                        ├─ sí ──► confirmar
+                                                        └─ no ──► deshacer (queda como estaba)
+```
+
+Además, el archivo se revisa antes de tocar nada (que sea de Eco y de una versión que la app entienda), y solo se usan las columnas que existen en la base.
+
+### Pasar de nivel y las opciones falsas
+
+La prueba tiene 20 preguntas con 4 opciones. Si las opciones falsas fueran de cualquier tema, se adivinaría por descarte ("kitchen": ¿cocina, azul, martes o correr?). Por eso salen primero del mismo tema. Y nunca puede ser falsa una opción que también es correcta: "hello" y "hi" significan "hola".
+
+La misma idea se usa ahora en la sesión diaria: eliges el significado entre 4, la ficha se voltea sola y, si fallaste, la app te sugiere "Otra vez" para que la palabra vuelva pronto.
+
+### Sorteo con peso
+
+En Solo fichas el orden ya no es siempre el mismo: se sortea, pero las palabras que dominas tienen menos "boletas". Una palabra nueva tiene 1 boleta; una dominada, ¼. Casi siempre quedan al final, pero no desaparecen.
+
+### Movimiento que responde al dedo
+
+Todos los botones usan una sola pieza, `Presionable`: al tocar se hunden un poquito (97 %) con un resorte y vuelven al soltar. La animación corre en el **hilo de la interfaz**, así que se ve suave aunque la app esté ocupada cargando datos. Si activas "Reducir movimiento", los giros y rebotes se cambian por fundidos cortos.
+
+### Lo que encontró la revisión final
+
+- **No comparar con todo.** Para armar las 4 opciones, la app revisaba todas tus palabras para cada ficha. Con 5.000 palabras tardaba 60 ms en el computador (mucho más en un celular sencillo). Ahora se detiene al encontrar 3 opciones: 5 ms.
+- **No depender solo del color.** La opción correcta (verde) y la que fallaste (rojo) solo se distinguían por el color, que algunas personas no ven bien. Ahora llevan ✓ y ✗, y el lector de pantalla dice "correcta" o "incorrecta".
+- **El documento debe decir la verdad.** El sistema de diseño decía que la app usaba vidrio (blur), pero Cartulina terminó con papel sólido y sin pestañas. Se corrigió el documento.
+
+### Glosario de la Fase 4
+
+- **Notificación local:** un aviso que programa el propio celular, sin internet.
+- **Permiso:** lo que la app le pide a Android antes de hacer algo delicado, como mostrar avisos.
+- **Transacción:** un grupo de cambios en la base que se hacen todos o ninguno.
+- **Valor por defecto:** el que se usa cuando no hay nada guardado o lo guardado no sirve.
+- **Opción falsa (distractor):** una respuesta incorrecta que se ve creíble.
+- **Sorteo con peso:** un sorteo donde algunos tienen más probabilidad que otros.
+- **Hilo de la interfaz:** la parte del celular que dibuja la pantalla; si las animaciones corren ahí, no se traban.

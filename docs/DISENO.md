@@ -32,7 +32,7 @@ Calificaciones: Otra vez (rojo), Difícil (ámbar), Bien (tinta azul), Fácil (v
 
 - Espacios: 4, 8, 12, 16, 20, 24, 32, 40, 56.
 - Esquinas: íconos 10, botones 14, tarjetas 18, fichas 26, píldoras redondas.
-- Todo lo que se toca mide **48 o más**.
+- Todo lo que se toca mide **48 o más**. La única excepción son los cuadritos del calendario de Progreso: el lector de pantalla los lee como un solo dibujo con su resumen.
 
 ## Movimiento
 
@@ -42,14 +42,18 @@ Las animaciones son una prioridad de Eco. Reglas:
 2. **Deslizar sigue al dedo** y se puede soltar a mitad de camino: la ficha vuelve con `resortes.retorno`.
 3. **Las fichas de atrás se ven apiladas** (más pequeñas y transparentes) y suben cuando pasas una.
 4. **Al calificar:** un color suave, un pequeño rebote y vibración.
-5. **Listas:** entran escalonadas (45 ms entre elementos).
-6. **Todo corre en el hilo de la interfaz** (Reanimated), sin bloquear la app.
-7. **Reducir movimiento:** si el celular lo tiene activado, los giros y rebotes se cambian por transiciones simples.
+5. **Todo botón se hunde al tocarlo** (escala 0,97 con un resorte de 160 ms, `Presionable`): se siente que la app oyó el toque antes de soltar el dedo.
+6. **Elegir el significado en la sesión:** al tocar una de las 4 opciones la ficha se voltea sola; la correcta queda con borde verde y ✓, la que fallé con rojo y ✗, y las demás se apagan. Vibra distinto si acerté o no.
+7. **Listas:** entran escalonadas (45 ms entre elementos).
+8. **Lo que aparece no salta:** los detalles del formulario entran con un fundido y lo de abajo se corre suave para hacerles espacio.
+9. **Celebración corta y una vez al día:** al terminar la sesión, el resumen sube y, un momento después, la racha se asienta con un rebote ("¡Tu racha sube a 5 días!"). Nada más se mueve en esa pantalla.
+10. **Todo corre en el hilo de la interfaz** (Reanimated), sin bloquear la app.
+11. **Reducir movimiento** (del celular o en Ajustes): los giros, rebotes y escalas se cambian por fundidos cortos. Los fundidos se quedan, porque explican qué cambió.
 
-## Vidrio (blur)
+## Sin vidrio (blur)
 
-El desenfoque cuesta rendimiento en Android. Solo va en la barra de pestañas, los encabezados y las hojas modales, y tiene una versión semitransparente sin blur para celulares de gama baja.
+La idea inicial era usar vidrio translúcido en la barra de pestañas, los encabezados y las hojas. Cartulina terminó sin pestañas (la navegación es una pila de pantallas) y con superficies de papel sólido, así que el vidrio no tenía dónde verse y solo habría costado rendimiento en Android. Si algún día hay una hoja modal o una barra flotante, ahí es donde iría.
 
 ## Modo claro y oscuro
 
-Por ahora siguen el tema del celular. En Ajustes (Fase 4) se podrá elegir claro, oscuro o automático.
+Por defecto siguen el tema del celular. En Ajustes se puede elegir claro, oscuro o automático, y el cambio se ve al instante en toda la app.
