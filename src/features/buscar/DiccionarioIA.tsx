@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { ErrorIA, MENSAJES, pedirIA } from '@/ai';
-import { explicar, type Explicacion, type Significado } from '@/ai/prompts/explicar';
+import { explicar, notaDe, type Explicacion, type Significado } from '@/ai/prompts/explicar';
 import { hablar } from '@/services/voz';
 import { BotonEscuchar } from '@/ui/BotonEscuchar';
 import { Boton } from '@/ui/Boton';
@@ -40,7 +40,13 @@ export function DiccionarioIA({ texto: buscado }: { texto: string }) {
   const guardar = (s: Significado) =>
     router.push({
       pathname: '/nota',
-      params: { en: s.en, es: s.es, ejemplo: s.ejemplos[0]?.en ?? '', nivel: s.nivel },
+      params: {
+        en: s.en,
+        es: s.es,
+        ejemplo: s.ejemplos[0]?.en ?? '',
+        nivel: s.nivel,
+        notas: notaDe(s),
+      },
     });
 
   const titulo = (
@@ -105,6 +111,10 @@ export function DiccionarioIA({ texto: buscado }: { texto: string }) {
             <Text style={[texto.fraseFicha, styles.flex, { color: c.texto }]}>{s.en}</Text>
             <BotonEscuchar etiqueta={`Escuchar: ${s.en}`} onPress={() => void hablar(s.en)} />
           </View>
+          {s.pronuncia ? (
+            <Text
+              style={[texto.nota, { color: c.textoSuave }]}>{`Se pronuncia "${s.pronuncia}"`}</Text>
+          ) : null}
           <Text style={[texto.cuerpoFuerte, { color: c.texto }]}>{s.es}</Text>
           <Text style={[texto.nota, { color: c.textoSuave }]}>
             {[s.tipo, s.nivel].filter(Boolean).join(' · ')}

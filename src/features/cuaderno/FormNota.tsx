@@ -17,7 +17,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorIA, MENSAJES, pedirIA } from '@/ai';
-import { explicar, type Significado } from '@/ai/prompts/explicar';
+import { explicar, notaDe, type Significado } from '@/ai/prompts/explicar';
 import type { Db } from '@/data/database';
 import { abrirDb } from '@/data/db';
 import { erroresDeNota, type ErrorCorregido } from '@/data/errores';
@@ -88,6 +88,7 @@ export function FormNota() {
     es?: string;
     ejemplo?: string;
     nivel?: string;
+    notas?: string;
   }>();
   const id = params.id ?? null;
   const { c } = useTema();
@@ -101,12 +102,12 @@ export function FormNota() {
   const [en, setEn] = useState(params.en ?? '');
   const [es, setEs] = useState(params.es ?? '');
   const [ejemplo, setEjemplo] = useState(params.ejemplo ?? '');
-  const [comentario, setComentario] = useState('');
+  const [comentario, setComentario] = useState(params.notas ?? '');
   const [nivel, setNivel] = useState<Nivel>(NIVELES.find((n) => n === params.nivel) ?? 'A1');
   // null = los temas que sugiere la app; en cuanto toco uno, la lista pasa a ser mía.
   const [elegidos, setElegidos] = useState<string[] | null>(null);
   const [buscaTema, setBuscaTema] = useState('');
-  const [verMas, setVerMas] = useState(Boolean(params.ejemplo));
+  const [verMas, setVerMas] = useState(Boolean(params.ejemplo || params.notas));
   const [repetida, setRepetida] = useState<FilaCuaderno | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ texto: string; error: boolean } | null>(null);
@@ -202,13 +203,14 @@ export function FormNota() {
   const aplicar = (s: Significado) => {
     const reemplazable = (antes: string, previo: string) => !antes.trim() || antes === previo;
     const ejemplo = s.ejemplos[0]?.en ?? '';
+    const nota = notaDe(s);
     setEn(s.en);
     setEs(s.es);
     setNivel(s.nivel);
     setEjemplo((antes) => (reemplazable(antes, deIA.current.ejemplo) ? ejemplo : antes));
-    setComentario((antes) => (reemplazable(antes, deIA.current.comentario) ? s.cuando : antes));
-    deIA.current = { ejemplo, comentario: s.cuando };
-    if (ejemplo || s.cuando) setVerMas(true);
+    setComentario((antes) => (reemplazable(antes, deIA.current.comentario) ? nota : antes));
+    deIA.current = { ejemplo, comentario: nota };
+    if (ejemplo || nota) setVerMas(true);
   };
 
   const traducir = () => {
